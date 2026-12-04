@@ -32,7 +32,7 @@ jobs:
           -f LOSTLootz_3.0.6_R6/pom.xml
           org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath
           -DincludeScope=test
-          -Dmdep.outputFile=LOSTLootz_3.0.6_R6/target/verification-classpath.txt
+          -Dmdep.outputFile=target/verification-classpath.txt
 
       - name: Compile and run vehicle geometry audits
         working-directory: LOSTLootz_3.0.6_R6
