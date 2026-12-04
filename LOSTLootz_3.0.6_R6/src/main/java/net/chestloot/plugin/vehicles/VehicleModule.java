@@ -55,6 +55,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.SplittableRandom;
+import java.util.logging.Level;
 
 /** LOSTLootz vehicle crafting, renewable loot, and placed salvage sites.
  * MTVehicles is deliberately used only for the final, native voucher issuance.
@@ -65,8 +66,10 @@ public final class VehicleModule implements Listener {
     private final NamespacedKey itemKey, wreckKind, wreckUntil, wreckVisual, wreckVisualVersion, wreckFacing, wreckHealth, wreckMaxHealth, wreckExactModel;
     private final Map<UUID, Long> recentWreckHits = new HashMap<>();
     private boolean loggedMissingHelicopterRotor;
-    private final MTVehicleLifecycle vehicleLifecycle;
-    private final VehicleWreckSpawner wreckSpawner;
+    // Optional subsystems are deliberately isolated: a scanner or MTVehicles API
+    // incompatibility must not disable crafting, repairs, manual wrecks, or loot.
+    private MTVehicleLifecycle vehicleLifecycle;
+    private VehicleWreckSpawner wreckSpawner;
     private static final String[] MODEL_KINDS={"sedan","pickup","van","sport","helicopter"};
 
     public VehicleModule(JavaPlugin plugin) {
@@ -80,21 +83,47 @@ public final class VehicleModule implements Listener {
         wreckHealth=new NamespacedKey(plugin,"derelict_health");
         wreckMaxHealth=new NamespacedKey(plugin,"derelict_max_health");
         wreckExactModel=new NamespacedKey(plugin,"derelict_mtv_exact_model");
-        if(!plugin.getConfig().getBoolean("vehicles.enabled",true)){wreckSpawner=null;vehicleLifecycle=null;return;}
+        if(!plugin.getConfig().getBoolean("vehicles.enabled",true)){
+            wreckSpawner=null;
+            vehicleLifecycle=null;
+            plugin.getLogger().info("Vehicle module disabled by vehicles.enabled=false.");
+            return;
+        }
         // MTVehicles uses a full-sized ArmorStand helmet at the parking surface.
         // Do not migrate legacy ItemDisplay modelYOffset to another guessed value:
         // those values apply to a DIFFERENT renderer and are intentionally ignored.
         if (plugin.getConfig().getDouble("vehicles.wreckDisplay.modelYOffset", 0) != 0) {
             plugin.getLogger().info("Vehicle skins now use native MTVehicles armor-stand rendering at the marked ground surface; legacy modelYOffset is ignored. Optional fine-tuning: /lostvehicle visuals height <delta> (default 0).");
         }
+
+        // Core vehicle behavior is initialized first. Neither the R6 helipad scanner
+        // nor the optional MTVehicles reflection bridge is allowed to abort it.
         registerRecipes();
         plugin.getServer().getPluginManager().registerEvents(this,plugin);
-        wreckSpawner=new VehicleWreckSpawner(plugin,this);
-        vehicleLifecycle=new MTVehicleLifecycle(plugin,this);
+
+        try {
+            wreckSpawner=new VehicleWreckSpawner(plugin,this);
+            plugin.getLogger().info("Vehicle wreck scanner initialized.");
+        } catch (Exception | LinkageError ex) {
+            wreckSpawner=null;
+            plugin.getLogger().log(Level.SEVERE,
+                "Vehicle wreck scanner failed to initialize; crafting, repairs, manual wrecks, and vehicle loot remain enabled.", ex);
+        }
+
+        try {
+            vehicleLifecycle=new MTVehicleLifecycle(plugin,this);
+        } catch (Exception | LinkageError ex) {
+            vehicleLifecycle=null;
+            plugin.getLogger().log(Level.SEVERE,
+                "MTVehicles destruction bridge failed to initialize; LOSTLootz vehicle crafting, wrecks, and repairs remain enabled.", ex);
+        }
+
         // Previously scanned chunks are never visited by the natural scanner again;
         // migrate their EXISTING visuals independently, without new wreck generation.
         Bukkit.getScheduler().runTaskLater(plugin, this::scheduleLoadedVisualMigration, 80L);
-        plugin.getLogger().info("Vehicle crafting/loot enabled. MTVehicles " + (mtvReady()?"found":"not loaded: recipes and loot still available"));
+        plugin.getLogger().info("Vehicle crafting/loot enabled. scanner=" + (wreckSpawner!=null)
+            + ", MTVehicles=" + (mtvReady()?"found":"not loaded: recipes and loot still available")
+            + ", destruction bridge=" + (vehicleLifecycle!=null));
     }
 
     public boolean isEnabled(){return plugin.getConfig().getBoolean("vehicles.enabled",true);}
@@ -867,7 +896,9 @@ public final class VehicleModule implements Listener {
             sender.sendMessage("MTVehicles="+(mtvReady()?"ENABLED":"MISSING OR DISABLED")+"; model bindings:");
             for(String kind:MODEL_KINDS)sender.sendMessage("  "+kind+" -> "+(modelFor(kind).isBlank()?"NOT FOUND (configure /lostvehicle model)":modelFor(kind)));
             sender.sendMessage("Wreck visuals="+visualMode()+"; resource pack is required for actual MTVehicles skins.");
+            sender.sendMessage("Auto wreck scanner=" + (wreckSpawner==null?"UNAVAILABLE":"READY"));
             if(sender instanceof Player p && wreckSpawner!=null)sender.sendMessage(wreckSpawner.status(p.getWorld()));
+            sender.sendMessage("MTVehicles destruction bridge=" + (vehicleLifecycle==null?"UNAVAILABLE":"READY"));
             if(vehicleLifecycle!=null)sender.sendMessage(vehicleLifecycle.status());
             return true;
         }
