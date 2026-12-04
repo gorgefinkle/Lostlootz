@@ -17,6 +17,8 @@ import net.chestloot.plugin.resourcepacks.MTVPackSender;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.logging.Level;
+
 public final class LostLootzPlugin extends JavaPlugin implements Listener {
     private ChestListener listener;
     private LOSModule los;
@@ -56,9 +58,17 @@ public final class LostLootzPlugin extends JavaPlugin implements Listener {
             mtvPackSender = new MTVPackSender(this);
             mtvPackSender.start();
         }
-        if (getConfig().getBoolean("vehicles.enabled", true)) {
-            try {vehicleModule=new VehicleModule(this);}
-            catch(Exception | LinkageError ex){getLogger().severe("Vehicle module could not start: "+ex);vehicleModule=null;}
+        boolean vehiclesEnabled=getConfig().getBoolean("vehicles.enabled",true);
+        if (vehiclesEnabled) {
+            try {
+                vehicleModule=new VehicleModule(this);
+            } catch(Exception | LinkageError ex) {
+                getLogger().log(Level.SEVERE,
+                    "Vehicle module could not start although vehicles.enabled=true. The complete cause follows.", ex);
+                vehicleModule=null;
+            }
+        } else {
+            getLogger().info("Vehicle module not started because vehicles.enabled=false.");
         }
         if(getCommand("lostvehicle")!=null)getCommand("lostvehicle").setExecutor((sender,cmd,label,args) -> {
             if(vehicleModule==null){sender.sendMessage("Vehicle module is disabled.");return true;}
