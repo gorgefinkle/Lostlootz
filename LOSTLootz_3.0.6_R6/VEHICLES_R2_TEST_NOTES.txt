@@ -1,0 +1,48 @@
+LOSTLootz 3.0.5 / MTVehicles R2 - NATURAL ABANDONED CARS
+==============================================
+The previous R1b only placed manually commanded wrecks. No naturally occurring cars could be found.
+
+R2 FIX
+- In Metropolis-generator worlds, an exploration-time main-thread scanner evaluates only already-loaded chunks.
+- It prefers a completed, planned BUILD/FILLER parcel; it EXCLUDES ROAD, HIGHWAY, BRIDGE, river/ocean, farmland, forest, parks and landmarks.
+- If the planned tile is no longer cached, it requires a strict physically built-up chunk and level, contiguous paving, 3-block vehicle clearance, and a nearby wall.
+- No building or road blocks are changed. Each chunk gets a persistent single-roll scan marker.
+- A spawned abandoned car consists of an interactive, persistent salvage marker and a static visual: an MTVehicles model selected from its vehicles.yml (if available) or a simple vanilla-block fallback car. It is NOT a free driveable MTVehicles vehicle.
+- Repair requires 1 engine, 2 wheel sets and 1 battery, awards an MTVehicles voucher only if issuance is verified, and has a cooldown.
+- A very rare complete sedan kit can now be found in level 3+ salvage, transport or industrial loot chests, within the existing per-tier item cap. Existing opened chests are NEVER rerolled.
+- Crafting parts from renewable vanilla materials remains the unconditional backup if all drivable vehicles are destroyed.
+
+COMMANDS
+  /lostvehicle status                    Shows MTVehicles status, chosen models, auto-scan statistics.
+  /lostvehicle models                    Shows exact model names matched to the four classes.
+  /lostvehicle recipes                   Shows renewable craft recipes.
+  /lostvehicle scan                      OP: force an immediate safe-placement test around a loaded, urban area.
+  /lostvehicle wreck sedan               OP: manually place a wreck for testing.
+  /lostvehicle give <player> kit_sedan   OP: obtain a test voucher kit and right-click to redeem.
+
+SETUP
+1. Stop Paper 26.2 (Java 25+). BACK UP world and /plugins/LOSTLootz.
+2. Replace the existing LOSTLootz.jar with the R2 JAR; never run multiple LOSTLootz JARs at once.
+3. Install MTVehicles 2.5.9 separately, with the MTVehicles resource pack available to clients.
+4. Keep user itemz/ and types.yml exactly as given (the server install ZIP preserves them).
+5. Run /lostvehicle status. If MTVehicles is MISSING, check separate MTVehicles installation.
+6. In a Metropolis built-up district run /lostvehicle scan; the scan reports how many safe wrecks it placed.
+   If none, use /lostvehicle status ("no parking", "plan cache absent", "world excluded") to diagnose.
+7. Repair an abandoned car and test genuine voucher -> passenger seats, fuel and driving.
+
+DEFAULTS
+vehicles.autoWrecks.enabled=true
+vehicles.autoWrecks.metropolisOnly=true
+vehicles.autoWrecks.chancePerEligibleChunk=0.15
+vehicles.autoWrecks.scanIntervalTicks=100
+vehicles.autoWrecks.chunksPerPass=14
+vehicles.wreckRespawnMinutes=180
+vehicles.wreckDisplay.showLabel=true
+
+LIMITATIONS
+- Wrecks are static salvage sites, not fully simulated, abandoned MTVehicles cars. Driveable cars exist after repairing/redeeming.
+- Safe-site detection is intentionally conservative: it may miss open lots/garages without nearby walls, especially on old cached worlds.
+- Exact MTVehicles item model rendering, voucher issuance, and multiplayer handling still need LIVE Paper+MTVehicles testing; no MTVehicles JAR was supplied in this conversation.
+- A compatible MTVehicles resource pack needs to be present to render its own models. Without the catalog/model, fallback cars are basic block displays.
+- This update does NOT refill already opened LOSTLootz chests. Craftable components and reusable wrecks keep vehicles obtainable.
+- No gameplay was tested; Java25/Paper26.2 compilation and package structure were checked.

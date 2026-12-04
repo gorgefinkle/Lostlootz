@@ -1,0 +1,30 @@
+LOSTLootz 3.0.5 R5S4 — native MTVVehicles wreck renderer
+
+CAUSE: R5S2/R5S3 used ItemDisplay.HEAD with a guessed 3.22-block lift.
+MTVehicles actually renders working vehicle skins as a full-sized ArmorStand helmet.
+When MTVehicles places a car, it spawns that stand at the clicked full-block surface (+1 Y).
+LOSTLootz already records marked parking markers at the same full-block surface (+1 Y).
+
+FIX:
+- Render abandoned MTV_MODEL wrecks with the same ArmorStand + helmet method as MTVehicles.
+- Set stand position to the existing wreck marker Y, no universal model Y lift.
+- Preserve marked pad validation, shared stripes, car model/damage, yaw, loot, repair, destruction.
+- Keep the Interaction repair clickbox; make skin stand non-collidable, invulnerable and marker.
+- Old modelYOffset (e.g. 3.22) is IGNORED, not added to the native stand.
+- Optional /lostvehicle visuals height <delta> adjusts standYOffset, default 0.
+- Existing visuals refresh on load or via /lostvehicle visuals refresh. No cleanup or world conversion required.
+- R5S3 built JAR's four legacy compiled-only classes are preserved; they are not reconstructed here.
+
+INSTALL:
+1. Stop Paper and REMOVE older LOSTLootz JAR (do not install duplicates).
+2. Install the single uniquely named JAR from this package in plugins/.
+3. Keep MTVehicles, QualityArmory, your existing LOSTLootz config/data and both packs.
+4. Start and run /lostvehicle visuals mtv (if needed), then /lostvehicle visuals refresh.
+5. If a specific model still needs slight adjustment: /lostvehicle visuals height <delta>, e.g. 0.15.
+6. Test on flat marked STONE pad and compare with the same drivable MTVehicles car model.
+
+VERIFICATION:
+Java 25 Paper 26.2 compilation PASS (JOML and Guava annotation compile stubs NOT bundled).
+Orientation audit PASS 120,000 checks.
+The parking audit compiled but could not run in offline environment because the Paper API requires Guava Preconditions; detector source is unchanged.
+No live Paper/client model-height test was possible here; this build remains TEST READY, NOT LIVE VERIFIED.

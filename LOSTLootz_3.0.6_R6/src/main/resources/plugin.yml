@@ -1,0 +1,35 @@
+name: LOSTLootz
+main: net.chestloot.plugin.LostLootzPlugin
+version: 3.0.6-Vehicles-R6-HelipadSalvage
+api-version: '26.2'
+authors: [ChestLoot, Chipbow, LOSTLootz]
+description: Modernized loot, LOS nametags, persistent city locations and democratic city names
+softdepend: [QualityArmory, MTVehicles, Metropolis]
+commands:
+  lostvehicle:
+    aliases: [lostcar, lostcars]
+    description: LOSTLootz vehicle crafting, marked parking/helipad salvage sites and repairable wrecks
+    usage: /lostvehicle <status|recipes|models|visuals|redeem|give|model|wreck|scan>
+  proximity:
+    description: Select personal player-proximity HUD mode
+    usage: /proximity <closest|combined|individual|status>
+  party:
+    description: Manage a party; its members are excluded from proximity detection
+    usage: /party <create|invite|accept|decline|leave|kick|disband|list>
+  cityname:
+    description: Vote for a city name or list existing votes while standing in that city
+    usage: /cityname <vote name|list>
+  lostlootz:
+    aliases: [chestloot, cl, chestlootz]
+    description: Reload and debug LOSTLootz chest and QualityArmory integration
+    usage: /lostlootz <reload|packstatus|debug armory|debug chest [type] [rolls]>
+    permission: chestloot.admin
+  lost:
+    description: LOSTNameTags debugging commands
+    usage: /lost debug <los|scoreboard|off|status>
+    permission: lostnametags.debug
+permissions:
+  chestloot.admin:
+    default: op
+  lostnametags.debug:
+    default: op

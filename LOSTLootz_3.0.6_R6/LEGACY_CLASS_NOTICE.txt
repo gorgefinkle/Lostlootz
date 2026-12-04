@@ -1,0 +1,6 @@
+Legacy binary-preservation note:
+The prior R1b server JAR contained net.chestloot.plugin.ChestDiagnostics.class,
+but its advertised full-source ZIP did not contain ChestDiagnostics.java.
+R2 retains that unchanged .class as a resource so a normal Maven/Gradle build
+still includes it and preserves class parity. This class was NOT reverse-engineered
+or modified. All modified code (vehicle module and scanner) is in Java source.

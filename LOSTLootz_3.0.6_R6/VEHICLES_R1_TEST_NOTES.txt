@@ -1,0 +1,25 @@
+LOSTLootz + MTVehicles: R1 compile-checked integration candidate
+
+REQUIRES: Paper 26.2 on Java 25+, LOSTLootz 3.0.5 vehicle JAR, MTVehicles 2.5.9 installed separately. QualityArmory stays optional.
+
+New mechanics:
+- Vehicle part rolls integrated into first-opening LOSTLootz chests, with higher chances in salvage/industrial contexts. Existing loot and QA item pools remain.
+- Craftable and renewable engine, wheels, chassis, battery, fuel vouchers, sedan kit and pickup/van/sport upgrades.
+- Redeem kits into real MTVehicles vouchers with /lostvehicle redeem or right-clicking.
+- MTVehicles model choice can be configured with /lostvehicle model sedan <exact model name>; see /lostvehicle models.
+- Admin-placed persistent repairable wreck/salvage sites via /lostvehicle wreck sedan|pickup|van|sport; repairs require 1 engine, 2 wheel sets and 1 battery. Site replenishes after configurable cooldown.
+- A failed or missing MTVehicles voucher issue leaves the components/kit intact.
+
+CHECK IN GAME:
+1. With MTVehicles installed, /lostvehicle models, then configure exact valid model names for each class. /lostvehicle give <player> kit_sedan and redeem it; confirm a genuine voucher appears and kit disappears.
+2. Attempt redemption with MTVehicles disabled: kit must remain.
+3. /lostvehicle wreck sedan in an open parking space; right click with required parts; confirm voucher and cooldown persistence through reload.
+4. Check salvage_1 and industrial_2 named chests, which may include components on first opening. Test crafting table recipes with /lostvehicle recipes.
+5. Test passengers, resources packs and actual road handling manually.
+
+LIMITATIONS:
+- Wrecks are hand placed only in R1 to avoid damaging Metropolis road and district planning. Automated, site-safe spawn integration is NOT implemented.
+- Wreck visual is an item display placeholder until a vehicle model/resource-pack is configured; it does not yet render an actual derelict MTVehicles car.
+- MTVehicles itself has not been supplied for live server/API validation. Command and configuration are based on official MTVehicles wiki.
+- No live multiplayer test has been run; this is a compile-checked candidate.
+- Existing data should be backed up before using on a persistent world.

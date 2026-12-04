@@ -1,0 +1,5 @@
+name: ChestLootParityProbe
+version: 0.0.1
+main: test.ParityProbe
+api-version: '26.2'
+depend: [ChestLoot]

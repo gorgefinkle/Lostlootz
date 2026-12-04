@@ -1,0 +1,12 @@
+residential_1:
+  collections:
+    default:
+      food_1: 1.0
+  actions:
+    commands:
+      - "xp 9 {invoker}"
+      - "say CHESTLOOT_ACTION_{invoker}"
+industrial_2:
+  collections:
+    default:
+      food_1: 1.0

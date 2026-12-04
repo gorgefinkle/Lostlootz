@@ -1,0 +1,37 @@
+LOSTLootz Vehicles R4 (Paper 26.2 / Java 25) — vehicle model visuals and consistent proximity HUD
+
+This is a JAR update with full source; other LOSTLootz loot tables and configuration data need not be replaced.
+
+WHAT CHANGED
+- MTVehicles car models are now available as static wreck visuals via its own vehicles.yml catalog.
+- The visual ItemStack uses the catalog SkinItem and itemDamage DURABILITY value.
+  It deliberately does NOT treat damage as CustomModelData.
+- /lostvehicle visuals mtv     -> enable resource-pack-model wrecks and refresh loaded wreck displays
+- /lostvehicle visuals blocks  -> restore safe block displays and refresh loaded wreck displays
+- /lostvehicle visuals         -> inspect current visual mode
+- Existing wreck markers, cooldowns, recipes, kits, detection and parking remain unchanged.
+- In cities, empty proximity display says 'No Nearby Players', matching wilderness styling.
+- Outside a city, 'Nearest City: <name>' appears when available.
+
+RESOURCE PACK REQUIRED FOR MTV_MODEL
+Get the current official MTVehicles resource pack v0.2.3 (supports Minecraft 26.2):
+https://mtvehicles.nl/
+Players need the matching pack applied. If QualityArmory also provides a server pack, merge both packs carefully rather than blindly replacing the gun textures. The ZIP provided here does NOT merge resource packs.
+
+TEST
+1. Back up your current LOSTLootz.jar and config.yml.
+2. Install ONLY plugins/LOSTLootz.jar from the R4 update, leave the old loot configs alone.
+3. Ensure MTVehicles 2.5.9 is loaded and /lostvehicle models lists cars.
+4. Make sure the MTVehicles client resource pack v0.2.3 is loaded.
+5. Stand near your six existing parked wrecks and run /lostvehicle visuals mtv.
+   It rebuilds all LOADED wreck visuals in place (not their loot sites).
+6. If you see hoes, this means the item-damage pack model didn't apply; run
+   /lostvehicle visuals blocks and check your Minecraft resource pack.
+7. Use /lostvehicle status to see bindings and model display mode.
+8. Verify city HUD says No Nearby Players when alone, and counts when someone is nearby.
+
+CAVEATS
+- Model appearance and scale need a live client check. Java compilation and pure source checks do not prove client-side pack rendering.
+- Sites in unloaded chunks are upgraded when loaded/visited by the normal scanner.
+- MTV_MODEL only uses car entries from MTVehicles' vehicles.yml; absent/unknown models fall back to block shells.
+- No unrelated changes were made to the Metropolis generation plugin.

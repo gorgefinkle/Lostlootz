@@ -1,0 +1,111 @@
+# LOSTLootz: one plugin for loot chests, LOS nametags and persistent city labels.
+modules:
+  loot: true
+  los: true
+  cityNames: true
+
+loot:
+  # Used for future/new chests. Existing rolled markers remain authoritative.
+  renameAfterRoll: true
+  minItemsByLevel: [0, 1, 2, 2, 3, 3]
+  maxItemsByLevel: [0, 3, 4, 5, 6, 8]
+  # Never destroy preexisting inventory content on a placeholder chest.
+  preserveExistingItems: true
+
+cityNames:
+  showIndicator: true
+  # Uses a smooth circular distance field centred on the Metropolis city site,
+  # independent of the districts, creeks, rivers, or chunk generation order.
+  showTierProgress: true
+  # "continuous" fills smoothly from city edge to centre with no reset.
+  # "three-rings" fills three separate concentric bands, resetting twice.
+  progressMode: continuous
+  # Circular radius as a fraction of Metropolis's exported fixed city bounding side.
+  # 0.25 approximately follows the nominal city+farm footprint with default settings.
+  progressFootprintFraction: 0.25
+  # Obsolete showMessages is accepted as a fallback for existing config.yml files.
+  stableChecks: 1
+  reloadSeconds: 30
+
+qualityArmory:
+  enabled: true # Loot tables with QA: IDs require a separate QualityArmory installation.
+  # Find IDs through /qa give and your QualityArmory/newGuns and ammo configs.
+
+# MTVehicles integration. The real vehicle model names can be configured in-game via
+# /lostvehicle model sedan <exact name from MTVehicles /mtv give TAB completion>
+# An invalid model never consumes a player's vehicle kit.
+vehicles:
+  enabled: true
+  models:
+    sedan: ""
+    pickup: ""
+    van: ""
+    sport: ""
+    # Randomly selected from MTVehicles HELICOPTER entries unless explicitly set.
+    helicopter: ""
+  # Natural abandoned-car sites: ONLY full-STONE 3x4 marked bays with both four-long lines.
+  # These DO NOT alter blocks, or occupy Metropolis road/highway/river parcels.
+  autoWrecks:
+    enabled: true
+    metropolisOnly: true
+    chancePerEligibleChunk: 0.25
+    scanIntervalTicks: 100
+    chunksPerPass: 14
+    # A valid parcel with no parking yet is retried, not permanently marked empty.
+    retryNoParkingSeconds: 180
+    helicopters:
+      enabled: true
+      # Helipads are uncommon; a detected, safe H-marked pad gets one wreck by default.
+      chancePerHelipad: 1.0
+      # Rotor clearance above the entire 7x7 pad footprint.
+      clearanceBlocks: 6
+  # On repair the wreck is consumed (no duplicating a voucher and a live wreck).
+  # Native MTVehicles cars transition to a wreck at zero health.
+  destruction:
+    enabled: true
+    wreckHits: 5 # legacy fallback for older saved wreck markers
+    # Each newly generated wreck gets a different amount of damage/remaining durability.
+    wreckHitsMin: 3
+    wreckHitsMax: 7
+    helicopterWreckHitsMin: 4
+    helicopterWreckHitsMax: 8
+    explosionDamage: 3
+    explosionRadius: 4.5
+    # MTVehicles config.yml MUST use damageEnabled: true and
+    # destructibleVehicle: false (LOSTLootz owns zero-HP transitions).
+  # Authentic MTVehicles models are the default. Clients must have the matching
+  # MTVehicles resource pack. Use /lostvehicle visuals blocks only as a fallback.
+  wreckDisplay:
+    mode: MTV_MODEL # Uses the authentic MTVehicles car/helicopter skins; matching client pack required.
+    material: MINECART
+    customModelData: 0
+    showLabel: true
+    # Native MTVehicles uses an ArmorStand helmet at the clicked block's top.
+    # The wreck marker is at that same elevation. No universal Y offset.
+    # Use /lostvehicle visuals height <delta> only for fine-tuning a specific pack.
+    standYOffset: 0.0
+    # Optional per-kind overrides: standHeightByKind.sedan, pickup, van, sport, helicopter.
+    # Additional asset-facing adjustment if a particular model has baked rotation.
+    modelYawOffsetDegrees: 0
+
+# Proximity HUD follows other players outside cities, while preserving the
+# city-name/zone indicator inside Metropolis boundaries even when alone.
+playerProximity:
+  disableVanillaLocatorBar: true
+  radiusBlocks: 250
+  mode: individual
+  maxIndividualBars: 4
+  showNearbyCount: true
+party:
+  enabled: true
+  maxMembers: 8
+
+# Two independent resource packs on Paper 26.2. QualityArmory sends its own pack
+# and LOSTLootz additionally sends MTVehicles' publicly hosted ZIP.
+# The MTV URL MUST be a direct publicly reachable .zip download (not an HTML page).
+# LOSTLootz downloads it once asynchronously to verify ZIP format and compute SHA1.
+# If unavailable, vehicle pack delivery is skipped safely and logged.
+resourcePacks:
+  mtvehicles:
+    enabled: true
+    url: "https://mtvehicles.nl/resourcepack/MTVehicles_Pack_v0.2.3_1.21.4.zip"

@@ -1,0 +1,56 @@
+LOSTLootz / MTVehicles R3: METROPOLIS PARKING-SCHEMATIC RECOGNITION
+==================================================================
+Based on user's R2 on-world report: 819 chunk attempts, 249 eligible,
+zero spawns, 93 no-parking results, and floating tools instead of wrecks.
+
+WHAT CHANGED FROM R2
+- The real common parking space is a 3x4 flat area of full STONE blocks
+  (Minecraft STONE, NOT STONE_SLAB); both opposite long edges are marked
+  with FOUR solid blocks of concrete, colored terracotta, or quartz.
+- Detection checks both orientations, uniform marking line on each side,
+  and may span an already-loaded chunk boundary; adjacent parcel owners
+  must also be populated BUILD/FILLER, never roads/river/highway/farm/etc.
+- Natural wreck scan prioritizes these exact marked bays, then searches
+  OTHER building-adjacent full-height paved surfaces only when there is
+  authoritative Metropolis BUILD/FILLER ownership.
+- Covered outdoor parking can be tested up to nine blocks below the heightmap
+  for a legitimate pad and still needs unobstructed headroom.
+- Conservative physical fallback is restricted to actual marked pads.
+- R3 uses a NEW chunk scan key so R2's skipped chunks are revisited.
+- Default per-eligible-chunk rarity changed from 15% to 25% to make cars
+  discoverable. Existing server config values still override this default;
+  server-install config sets 0.25.
+- Broken R2 guessed item model removed; R3 displays a simple block-display
+  car shell by default and migrates loaded R2 wrecks when encountered.
+  This is a placeholder, not an MTVehicles full car model.
+- /lostvehicle status reports exact marked pad sightings, marked wreck
+  placements and general pavement placements separately.
+
+HOW TO TEST
+1. Stop server and back up its plugin/data folder. Replace plugins/LOSTLootz.jar
+   with the R3 JAR. Leave MTVehicles independently installed and loaded.
+2. OPTIONAL: in plugins/LOSTLootz/config.yml set:
+   vehicles.autoWrecks.chancePerEligibleChunk: 0.25
+   vehicles.wreckDisplay.mode: BLOCKS
+   If not specified, R3's visual-mode default is already BLOCKS.
+3. Start Paper 26.2 (Java 25), walk around built-up city parking lots,
+   then type /lostvehicle scan and /lostvehicle status.
+4. Check newly loaded/previously-scanned R2 chunks. R3's distinct key
+   allows them to be scanned once again.
+5. Find a wreck, repair it with component loot, redeem the MTVehicles voucher;
+   confirm proper car, passengers and handling in real multiplayer.
+
+DIAGNOSTICS
+- exact marked pads counts evaluated parking shapes, not unique chunks
+- marked wrecks counts successfully picked marked parking candidates
+- no parking means rarity passed but no safe marked/fallback site found
+- R3 tests: Java 25 compilation, 12 pure pattern tests including cross-chunk
+  coordinates, orientation, pad materials/stripe rejection, ZIP integrity,
+  preservation of unrelated R2 JAR classes and of original loot configs.
+
+LIMITATIONS
+- Live world spawn/repair/voucher integration NOT verified by a real server test.
+- The native MTVehicles models are NOT embedded into wrecks without verified
+  compatible resource pack/model data; default is a schematic-free block shell.
+- Single-roll-per-chunk makes stable sparse placement, not on every parking bay.
+- Admin /lostvehicle scan places at most one safe wreck per invocation.

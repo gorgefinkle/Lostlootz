@@ -1,0 +1,16 @@
+# Merge these keys into the existing plugins/LOSTLootz/config.yml.
+# Do not replace the whole existing file; preserve the user's other settings.
+vehicles:
+  models:
+    # Leave blank to auto-select real HELICOPTER variants from MTVehicles vehicles.yml.
+    helicopter: ""
+  autoWrecks:
+    helicopters:
+      enabled: true
+      chancePerHelipad: 1.0
+      clearanceBlocks: 6
+  destruction:
+    wreckHitsMin: 3
+    wreckHitsMax: 7
+    helicopterWreckHitsMin: 4
+    helicopterWreckHitsMax: 8

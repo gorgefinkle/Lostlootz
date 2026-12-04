@@ -1,0 +1,18 @@
+# LOSTNameTags configuration
+
+# Maximum distance in blocks at which players
+# are considered for LOS checks.
+los-radius: 120.0
+
+# How often LOS is checked.
+# 5 ticks = 0.25 seconds.
+check-interval: 5
+
+# Whether nametags are hidden when the target
+# is outside the configured LOS radius.
+hide-out-of-range: true
+
+# Whether line-of-sight checking is enabled.
+# If false, nametags remain visible within
+# the configured radius.
+los-enabled: true

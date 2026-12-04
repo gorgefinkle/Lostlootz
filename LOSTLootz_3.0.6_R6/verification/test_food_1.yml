@@ -1,0 +1,10 @@
+Apple bundle:
+  chance: 100
+  min: 2
+  max: 2
+  iteminfo:
+    type: APPLE
+    meta:
+      display-name: '&aTest Apples'
+      lore:
+        - '&7Migrated unchanged'
