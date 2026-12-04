@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Level;
 
 /**
  * Small, no-hard-dependency bridge to MTVehicles' PUBLIC vehicle/health/deletion APIs.
@@ -64,8 +65,9 @@ final class MTVehicleLifecycle implements Listener {
                 dataConfig=module.getField("vehicleDataConfig").get(null);
                 if(dataConfig==null)throw new IllegalStateException("MTVehicles vehicleDataConfig was null");
                 health=dataConfig.getClass().getMethod("getHealth",String.class);
-            }catch(ReflectiveOperationException | RuntimeException ex){
-                plugin.getLogger().warning("MTVehicles zero-health conversion unavailable: " + ex);
+            }catch(ReflectiveOperationException | RuntimeException | LinkageError ex){
+                plugin.getLogger().log(Level.WARNING,
+                    "MTVehicles zero-health conversion unavailable; core LOSTLootz vehicles remain usable.", ex);
             }
         }
         utils=lookup;getVehicle=getter;deleteVehicle=deleter;getLocation=locator;getSpawned=spawned;currentHealth=health;vehicleDataConfig=dataConfig;
@@ -84,10 +86,11 @@ final class MTVehicleLifecycle implements Listener {
                             remember(license);
                             scheduleCheck(license);
                         }
-                    }catch(ReflectiveOperationException ignored){}
+                    }catch(ReflectiveOperationException | LinkageError ignored){}
                 },plugin,true);
-            }catch(ReflectiveOperationException ex){
-                plugin.getLogger().warning("MTVehicles damage event listener unavailable, using entity hit + periodic health checks: " + ex);
+            }catch(ReflectiveOperationException | LinkageError ex){
+                plugin.getLogger().log(Level.WARNING,
+                    "MTVehicles damage event listener unavailable; using entity hit + periodic health checks.", ex);
             }
             // Covers fall/explosion/fire damage that doesn't produce a player hit.
             // Only inspect nearby loaded entities, never force world generation.
@@ -106,7 +109,7 @@ final class MTVehicleLifecycle implements Listener {
             Object v=getLocation.invoke(null,license);
             if(v instanceof Location pos && pos.getWorld()!=null)
                 pending.put(license,new Spot(pos.clone(),System.currentTimeMillis()));
-        }catch(ReflectiveOperationException | RuntimeException ignored){}
+        }catch(ReflectiveOperationException | RuntimeException | LinkageError ignored){}
     }
     private void scheduleCheck(String license){
         Bukkit.getScheduler().runTaskLater(plugin,()->checkHealth(license),1L);
@@ -129,8 +132,8 @@ final class MTVehicleLifecycle implements Listener {
                     if(nearby)checkHealth(license);
                 }
             }
-        }catch(ReflectiveOperationException | RuntimeException ex){
-            if(failures++<3)plugin.getLogger().warning("MTVehicles current-health poll failed: "+ex);
+        }catch(ReflectiveOperationException | RuntimeException | LinkageError ex){
+            if(failures++<3)plugin.getLogger().log(Level.WARNING,"MTVehicles current-health poll failed.",ex);
         }
         long cutoff=System.currentTimeMillis()-120_000L;
         pending.entrySet().removeIf(e->e.getValue().lastSeen()<cutoff);
@@ -172,10 +175,11 @@ final class MTVehicleLifecycle implements Listener {
                 plugin.getLogger().info("MTVehicle " + license + " destroyed -> repairable " + kind + " wreck at "
                         + position.getBlockX()+","+position.getBlockY()+","+position.getBlockZ());
             }finally{processing.remove(license);}
-        }catch(ReflectiveOperationException | RuntimeException ex){
+        }catch(ReflectiveOperationException | RuntimeException | LinkageError ex){
             failures++;
             pending.remove(license);
-            plugin.getLogger().warning("Failed to convert zero-HP MTVehicle " + license + "; inspect MTVehicles config (damageEnabled=true, destructibleVehicle=false). Cause: " + ex);
+            plugin.getLogger().log(Level.WARNING,
+                "Failed to convert zero-HP MTVehicle " + license + "; inspect MTVehicles config (damageEnabled=true, destructibleVehicle=false).", ex);
         }
     }
     private Location onGround(Location saved,boolean helicopter){

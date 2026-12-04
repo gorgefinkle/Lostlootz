@@ -99,6 +99,22 @@ If the exporter excludes water and no zone is present, the boss bar may still
 disappear at waterways; this radial progress change does not modify the
 Metropolis exporter.
 
+## 3.0.6-R6.1 — vehicle startup isolation and helipad fault containment
+
+- Core vehicle initialization (crafting, manual wrecks, repair, and chest loot) is no longer coupled to the optional natural-wreck scanner or MTVehicles destruction bridge.
+- A scanner/bootstrap failure is logged with its complete stack trace and does not make `/lostvehicle` report the entire vehicle module as disabled.
+- R6 helipad material names are resolved safely at runtime. If a helipad-specific check or helicopter wreck creation fails, helipad spawning disables itself for that server session and the existing car scanner continues.
+- The MTVehicles lifecycle bridge treats reflective/linkage incompatibility as an unavailable optional integration; it cannot abort core vehicle startup.
+- `/lostvehicle status` now reports core scanner and destruction-bridge initialization separately. Console logs include full failure causes.
+- No resource-pack merge or resource-pack configuration is required for this fix. `resourcePacks.mtvehicles.enabled` remains independent of `vehicles.enabled`.
+
+Verification focus:
+- Start without MTVehicles: vehicle module, car scanning and manual wreck commands should initialize.
+- Start with a compatible MTVehicles build: bridge may initialize and report its status.
+- Start with an incompatible MTVehicles API: bridge warning includes a stack trace; core LOSTLootz vehicles remain enabled.
+- Force an exception in the helipad detector: helipad feature reports FAILED/OFF while car scan continues.
+- Confirm `/lostvehicle status` distinguishes scanner, helipad detection and MTVehicles bridge states.
+
 ## 3.0.6 — R6 helipad salvage, randomized wrecks and repair-part lore
 
 - Natural cars remain restricted to the exact full-STONE 3x4 bay with both complete four-block parking lines. Shared lines are valid; single-line walls, ordinary paving and smoothstone roofs are not.

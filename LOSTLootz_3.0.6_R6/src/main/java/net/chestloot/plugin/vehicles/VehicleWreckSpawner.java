@@ -14,13 +14,14 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.lang.reflect.Method;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.SplittableRandom;
+import java.util.logging.Level;
 
 /**
  * Low-overhead, block-preserving exploration spawner for car salvage sites.
@@ -30,28 +31,38 @@ import java.util.SplittableRandom;
  */
 final class VehicleWreckSpawner {
     private static final String[] KINDS = {"sedan", "sedan", "sedan", "pickup", "van", "sport"};
-    private static final List<Material> HELIPAD_MARKS = List.of(
-        Material.WHITE_CONCRETE, Material.WHITE_TERRACOTTA, Material.WHITE_WOOL,
-        Material.WHITE_GLAZED_TERRACOTTA, Material.SMOOTH_QUARTZ, Material.QUARTZ_BLOCK,
-        Material.CHISELED_QUARTZ_BLOCK, Material.QUARTZ_PILLAR, Material.IRON_BLOCK,
-        Material.YELLOW_CONCRETE, Material.YELLOW_TERRACOTTA, Material.YELLOW_WOOL);
-    private static final List<Material> HELIPAD_SURFACE_BASE = List.of(
-        Material.STONE, Material.SMOOTH_STONE, Material.STONE_BRICKS, Material.ANDESITE,
-        Material.POLISHED_ANDESITE, Material.COBBLESTONE, Material.GRAY_CONCRETE,
-        Material.LIGHT_GRAY_CONCRETE, Material.BLACK_CONCRETE, Material.WHITE_CONCRETE,
-        Material.WHITE_TERRACOTTA, Material.YELLOW_CONCRETE, Material.YELLOW_TERRACOTTA,
-        Material.DEEPSLATE_TILES, Material.POLISHED_DEEPSLATE, Material.TUFF_BRICKS,
-        Material.POLISHED_BLACKSTONE, Material.POLISHED_BLACKSTONE_BRICKS,
-        Material.QUARTZ_BLOCK, Material.SMOOTH_QUARTZ, Material.IRON_BLOCK,
-        Material.WHITE_WOOL, Material.YELLOW_WOOL);
-    private static final List<Material> PAVED = Arrays.asList(
-        Material.STONE, Material.SMOOTH_STONE, Material.STONE_BRICKS,
-        Material.ANDESITE, Material.POLISHED_ANDESITE, Material.COBBLESTONE,
-        Material.GRAVEL, Material.GRAY_CONCRETE, Material.LIGHT_GRAY_CONCRETE,
-        Material.BLACK_CONCRETE, Material.WHITE_CONCRETE, Material.TUFF,
-        Material.POLISHED_TUFF, Material.TUFF_BRICKS, Material.DEEPSLATE_TILES,
-        Material.POLISHED_DEEPSLATE, Material.BRICKS,
-        Material.DIRT_PATH);
+    // Resolve block names at runtime instead of linking the scanner class against
+    // every newly-added Paper Material enum constant. A missing optional material
+    // is simply omitted; it cannot prevent the pre-existing car scanner loading.
+    private static final List<Material> HELIPAD_MARKS = materialList(
+        "WHITE_CONCRETE", "WHITE_TERRACOTTA", "WHITE_WOOL",
+        "WHITE_GLAZED_TERRACOTTA", "SMOOTH_QUARTZ", "QUARTZ_BLOCK",
+        "CHISELED_QUARTZ_BLOCK", "QUARTZ_PILLAR", "IRON_BLOCK",
+        "YELLOW_CONCRETE", "YELLOW_TERRACOTTA", "YELLOW_WOOL");
+    private static final List<Material> HELIPAD_SURFACE_BASE = materialList(
+        "STONE", "SMOOTH_STONE", "STONE_BRICKS", "ANDESITE",
+        "POLISHED_ANDESITE", "COBBLESTONE", "GRAY_CONCRETE",
+        "LIGHT_GRAY_CONCRETE", "BLACK_CONCRETE", "WHITE_CONCRETE",
+        "WHITE_TERRACOTTA", "YELLOW_CONCRETE", "YELLOW_TERRACOTTA",
+        "DEEPSLATE_TILES", "POLISHED_DEEPSLATE", "TUFF_BRICKS",
+        "POLISHED_BLACKSTONE", "POLISHED_BLACKSTONE_BRICKS",
+        "QUARTZ_BLOCK", "SMOOTH_QUARTZ", "IRON_BLOCK",
+        "WHITE_WOOL", "YELLOW_WOOL");
+    private static final List<Material> PAVED = materialList(
+        "STONE", "SMOOTH_STONE", "STONE_BRICKS", "ANDESITE",
+        "POLISHED_ANDESITE", "COBBLESTONE", "GRAVEL", "GRAY_CONCRETE",
+        "LIGHT_GRAY_CONCRETE", "BLACK_CONCRETE", "WHITE_CONCRETE",
+        "TUFF", "POLISHED_TUFF", "TUFF_BRICKS", "DEEPSLATE_TILES",
+        "POLISHED_DEEPSLATE", "BRICKS", "DIRT_PATH");
+
+    private static List<Material> materialList(String... names) {
+        List<Material> resolved = new ArrayList<>(names.length);
+        for (String name : names) {
+            Material material = Material.matchMaterial(name);
+            if (material != null) resolved.add(material);
+        }
+        return List.copyOf(resolved);
+    }
 
     private final JavaPlugin plugin;
     private final VehicleModule vehicles;
@@ -67,6 +78,8 @@ final class VehicleWreckSpawner {
     private int markedParkingSeen, markedParkingPlaced;
     private int helipadsSeen, helicoptersPlaced, helipadNoModel;
     private boolean loggedMissingHelicopterModel;
+    private boolean helipadDetectionDisabled;
+    private boolean loggedHelipadFailure;
     private boolean lastSiteMarked;
     private boolean parcelNotReady;
     private boolean loggedReflection;
@@ -170,9 +183,25 @@ final class VehicleWreckSpawner {
         // Helipads are a separate, explicit landing-mark detector. It requires a
         // full, flat pad with a block-built H and rotor clearance; roofs with a
         // lone stripe or ordinary painted parking lines cannot qualify.
-        boolean helicopterSitesEnabled=plugin.getConfig().getBoolean("vehicles.autoWrecks.helicopters.enabled",true);
-        Location helicopterSite=helicopterSitesEnabled&&helipadEligible?findHelipadSite(chunk,random):null;
-        String helicopterModel=helicopterSite==null?"":vehicles.randomModelFor("helicopter",random);
+        Location helicopterSite=null;
+        String helicopterModel="";
+        boolean helicopterSitesEnabled=!helipadDetectionDisabled
+            && plugin.getConfig().getBoolean("vehicles.autoWrecks.helicopters.enabled",true);
+        if (helicopterSitesEnabled && helipadEligible) {
+            try {
+                helicopterSite=findHelipadSite(chunk,random);
+                if (helicopterSite!=null) helicopterModel=vehicles.randomModelFor("helicopter",random);
+            } catch (RuntimeException | LinkageError ex) {
+                helipadDetectionDisabled=true;
+                if(!loggedHelipadFailure){
+                    loggedHelipadFailure=true;
+                    plugin.getLogger().log(Level.SEVERE,
+                        "R6 helipad detection failed and has been disabled for this server session; the existing car wreck scanner will continue.", ex);
+                }
+                helicopterSite=null;
+                helicopterModel="";
+            }
+        }
         if(helicopterSite!=null){
             if(helicopterModel.isBlank()){
                 helipadNoModel++;
@@ -183,12 +212,21 @@ final class VehicleWreckSpawner {
             }else{
                 double heliChance=Math.max(0,Math.min(1,plugin.getConfig().getDouble("vehicles.autoWrecks.helicopters.chancePerHelipad",1.0)));
                 if(force || random.nextDouble()<heliChance){
-                    vehicles.createWreck(helicopterSite,"helicopter",true,helicopterModel,randomWreckHits("helicopter",random));
-                    placed++;helicoptersPlaced++;
-                    if(force)manualPlaced++;else naturalPlaced++;
-                    retryAfterMs.remove(new ChunkId(chunk.getWorld().getUID(),chunk.getX(),chunk.getZ()));
-                    chunk.getPersistentDataContainer().set(processed,PersistentDataType.BYTE,(byte)1);
-                    return true;
+                    try {
+                        vehicles.createWreck(helicopterSite,"helicopter",true,helicopterModel,randomWreckHits("helicopter",random));
+                        placed++;helicoptersPlaced++;
+                        if(force)manualPlaced++;else naturalPlaced++;
+                        retryAfterMs.remove(new ChunkId(chunk.getWorld().getUID(),chunk.getX(),chunk.getZ()));
+                        chunk.getPersistentDataContainer().set(processed,PersistentDataType.BYTE,(byte)1);
+                        return true;
+                    } catch (RuntimeException | LinkageError ex) {
+                        helipadDetectionDisabled=true;
+                        if(!loggedHelipadFailure){
+                            loggedHelipadFailure=true;
+                            plugin.getLogger().log(Level.SEVERE,
+                                "R6 helicopter wreck creation failed; helipad spawning is disabled for this server session and car scanning will continue.", ex);
+                        }
+                    }
                 }
             }
         }
@@ -575,7 +613,8 @@ final class VehicleWreckSpawner {
 
     String status(World world) {
         String last = naturalPasses == 0 ? "never" : (Math.max(0,System.currentTimeMillis() - lastNaturalPassMs) / 1000) + "s ago";
-        return "Auto wrecks=" + (enabled()?"ON":"OFF") + ", world=" + (worldAllowed(world)?"eligible":"excluded")
+        return "Auto wrecks=" + (enabled()?"ON":"OFF") + ", helipad detection=" + (helipadDetectionDisabled?"FAILED/OFF":"available")
+            + ", world=" + (worldAllowed(world)?"eligible":"excluded")
            + ", natural passes=" + naturalPasses + ", last natural=" + last
            + ", natural chunks tested=" + naturalChecked + ", NATURALLY PLACED=" + naturalPlaced
            + ", scan-command placed=" + manualPlaced
