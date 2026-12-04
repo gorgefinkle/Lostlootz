@@ -1,6 +1,6 @@
 name: LOSTLootz
 main: net.chestloot.plugin.LostLootzPlugin
-version: 3.0.6-Vehicles-R6-HelipadSalvage
+version: 3.0.6-Vehicles-R6.1-StartupIsolation
 api-version: '26.2'
 authors: [ChestLoot, Chipbow, LOSTLootz]
 description: Modernized loot, LOS nametags, persistent city locations and democratic city names
