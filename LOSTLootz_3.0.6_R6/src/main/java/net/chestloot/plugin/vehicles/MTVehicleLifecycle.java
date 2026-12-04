@@ -86,7 +86,7 @@ final class MTVehicleLifecycle implements Listener {
                             remember(license);
                             scheduleCheck(license);
                         }
-                    }catch(ReflectiveOperationException ignored){}
+                    }catch(ReflectiveOperationException | LinkageError ignored){}
                 },plugin,true);
             }catch(ReflectiveOperationException | LinkageError ex){
                 plugin.getLogger().log(Level.WARNING,
@@ -109,7 +109,7 @@ final class MTVehicleLifecycle implements Listener {
             Object v=getLocation.invoke(null,license);
             if(v instanceof Location pos && pos.getWorld()!=null)
                 pending.put(license,new Spot(pos.clone(),System.currentTimeMillis()));
-        }catch(ReflectiveOperationException | RuntimeException ignored){}
+        }catch(ReflectiveOperationException | RuntimeException | LinkageError ignored){}
     }
     private void scheduleCheck(String license){
         Bukkit.getScheduler().runTaskLater(plugin,()->checkHealth(license),1L);
