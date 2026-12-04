@@ -43,7 +43,8 @@ jobs:
           javac --release 25 -encoding UTF-8 -cp "target/classes:$CP" \
             -d target/verification-classes \
             verification/HelipadPatternAudit.java \
-            verification/ParkingPatternAudit.java
+            verification/ParkingPatternAudit.java \
+            verification/VehicleStartupIsolationAudit.java
           java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.HelipadPatternAudit
           java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.ParkingPatternAudit
           java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.VehicleStartupIsolationAudit
