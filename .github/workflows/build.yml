@@ -16,6 +16,8 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      - name: Audit PlotWorld wreck exclusion
+        run: python3 QA/R8/check_plotworld_wreck_exclusion.py
       - name: Build plugin
         working-directory: LOSTLootz_3.0.6_R6
         run: mvn -B -ntp clean package

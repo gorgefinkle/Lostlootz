@@ -79,6 +79,10 @@ final class VehicleWreckSpawner {
         Bukkit.getScheduler().runTaskTimer(plugin, this::scanOnePlayer, 200L, period);
     }
 
+    private static boolean isPlotWorld(World world) {
+        return world != null && "PlotWorld".equalsIgnoreCase(world.getName());
+    }
+
     boolean enabled() { return plugin.getConfig().getBoolean("vehicles.autoWrecks.enabled", true); }
 
     private void scanOnePlayer() {
@@ -94,8 +98,12 @@ final class VehicleWreckSpawner {
     }
 
     private boolean worldAllowed(World world) {
+        // PlotWorld is a Metropolis-owned generator too, but its schematic
+        // footprints and claim markers are never vehicle salvage locations.
+        if (isPlotWorld(world)) return false;
         if (!plugin.getConfig().getBoolean("vehicles.autoWrecks.metropolisOnly", true)) return true;
-        return world.getGenerator() != null && world.getGenerator().getClass().getName().toLowerCase(Locale.ROOT).contains("metropolis");
+        return world != null && world.getGenerator() != null
+                && world.getGenerator().getClass().getName().toLowerCase(Locale.ROOT).contains("metropolis");
     }
 
     /** Number of newly placed wrecks; command uses the same site safety as automatic scans. */
@@ -123,6 +131,8 @@ final class VehicleWreckSpawner {
     }
 
     private boolean tryChunk(Chunk chunk, boolean force) {
+        // Defend at the actual placement boundary as well as in worldAllowed().
+        if (isPlotWorld(chunk.getWorld())) return false;
         if (!force && chunk.getPersistentDataContainer().has(processed, PersistentDataType.BYTE)) return false;
         // Never duplicate a site in the same chunk, even on admin force-scans.
         for (Entity entity : chunk.getEntities()) {

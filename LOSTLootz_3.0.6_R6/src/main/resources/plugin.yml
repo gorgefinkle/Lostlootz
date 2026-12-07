@@ -1,6 +1,6 @@
 name: LOSTLootz
 main: net.chestloot.plugin.LostLootzPlugin
-version: 3.0.6-Vehicles-R7-CrawlerLootBridge
+version: 3.0.8-Vehicles-R8-PlotWorldWreckBlock
 api-version: '26.2'
 authors: [ChestLoot, Chipbow, LOSTLootz]
 description: Modernized loot, LOS nametags, persistent city locations and democratic city names

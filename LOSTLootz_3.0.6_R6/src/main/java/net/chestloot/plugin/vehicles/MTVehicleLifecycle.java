@@ -153,6 +153,9 @@ final class MTVehicleLifecycle implements Listener {
             Spot updated=pending.getOrDefault(license,saved);
             Location position=onGround(updated.lastLocation(),helicopter);
             if(position==null)return; // Can't create a floating or terrain-destroying wreck.
+            boolean plotWorld = updated.lastLocation() != null
+                    && updated.lastLocation().getWorld() != null
+                    && "PlotWorld".equalsIgnoreCase(updated.lastLocation().getWorld().getName());
             String originalName=String.valueOf(car.getClass().getMethod("getName").invoke(car));
             if(originalName==null || originalName.isBlank() || originalName.equals("null"))originalName=null;
             String kind=helicopter?"helicopter":kindFor(originalName);
@@ -166,11 +169,15 @@ final class MTVehicleLifecycle implements Listener {
                     plugin.getLogger().warning("MTVehicles delete did not remove car " + license + "; refusing duplicate wreck");
                     return;
                 }
-                vehicles.createWreck(position,kind,false,originalName);
+                if (!plotWorld) vehicles.createWreck(position,kind,false,originalName);
                 converts++;
                 pending.remove(license);
-                plugin.getLogger().info("MTVehicle " + license + " destroyed -> repairable " + kind + " wreck at "
-                        + position.getBlockX()+","+position.getBlockY()+","+position.getBlockZ());
+                if (plotWorld) {
+                    plugin.getLogger().info("MTVehicle " + license + " destroyed in PlotWorld; salvage wreck suppressed.");
+                } else {
+                    plugin.getLogger().info("MTVehicle " + license + " destroyed -> repairable " + kind + " wreck at "
+                            + position.getBlockX()+","+position.getBlockY()+","+position.getBlockZ());
+                }
             }finally{processing.remove(license);}
         }catch(ReflectiveOperationException | RuntimeException ex){
             failures++;
