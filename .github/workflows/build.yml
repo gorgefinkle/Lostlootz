@@ -1,0 +1,27 @@
+name: Build LOSTLootz Paper 26.2
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build plugin
+        working-directory: LOSTLootz_3.0.6_R6
+        run: mvn -B -ntp clean package
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: LOSTLootz-Paper26.2-R7
+          path: LOSTLootz_3.0.6_R6/target/LOSTLootz-Paper26.2-R7.jar
+          if-no-files-found: error

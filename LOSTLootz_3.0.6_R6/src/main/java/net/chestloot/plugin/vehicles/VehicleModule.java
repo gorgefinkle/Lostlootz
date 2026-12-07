@@ -98,6 +98,13 @@ public final class VehicleModule implements Listener {
     }
 
     public boolean isEnabled(){return plugin.getConfig().getBoolean("vehicles.enabled",true);}
+
+    /** One existing, fully tagged LOSTLootz vehicle salvage item for optional crawler loot integration. */
+    public ItemStack crawlerSalvageDrop(){
+        if(!isEnabled())return null;
+        String[] salvage={"chassis","engine","wheels","battery","fuel"};
+        return component(salvage[ThreadLocalRandom.current().nextInt(salvage.length)]);
+    }
     NamespacedKey wreckKey(){return wreckKind;}
     private boolean mtvReady(){return plugin.getServer().getPluginManager().isPluginEnabled("MTVehicles");}
 
