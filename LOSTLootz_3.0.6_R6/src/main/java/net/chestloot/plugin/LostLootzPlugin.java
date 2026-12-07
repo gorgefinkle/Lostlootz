@@ -133,6 +133,12 @@ public final class LostLootzPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(listener, this);
     }
 
+    /** Public optional integration used by DeadStreets crawler death loot. Returns one authentic LOSTLootz vehicle salvage item, or null when vehicle loot is disabled. */
+    public org.bukkit.inventory.ItemStack createCrawlerSalvageDrop() {
+        if (vehicleModule == null || !vehicleModule.isEnabled()) return null;
+        return vehicleModule.crawlerSalvageDrop();
+    }
+
     @Override
     public void onDisable() {
         if (mtvPackSender != null) { mtvPackSender.stop(); mtvPackSender = null; }
