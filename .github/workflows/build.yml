@@ -17,10 +17,11 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Build plugin
+        working-directory: LOSTLootz_3.0.6_R6
         run: mvn -B -ntp clean package
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
           name: LOSTLootz-Paper26.2-R7
-          path: target/LOSTLootz-Paper26.2-R7.jar
+          path: LOSTLootz_3.0.6_R6/target/LOSTLootz-Paper26.2-R7.jar
           if-no-files-found: error
