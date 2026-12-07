@@ -3,7 +3,7 @@ name: Build LOSTLootz Paper 26.2
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/r8-plotworld-wreck-exclusion]
   workflow_dispatch:
 
 jobs:
@@ -24,6 +24,6 @@ jobs:
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
-          name: LOSTLootz-Paper26.2-R7
-          path: LOSTLootz_3.0.6_R6/target/LOSTLootz-Paper26.2-R7.jar
+          name: LOSTLootz-Paper26.2-R8
+          path: LOSTLootz_3.0.6_R6/target/LOSTLootz-Paper26.2-R8.jar
           if-no-files-found: error
