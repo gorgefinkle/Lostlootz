@@ -43,6 +43,10 @@ vehicles:
     sport: ""
     # Randomly selected from MTVehicles HELICOPTER entries unless explicitly set.
     helicopter: ""
+  # Ordinary furnace fuels refill vehicles in proportion to their vanilla burn duration.
+  # One MTVehicles fuel point equals this many furnace burn ticks (coal = 1600 ticks).
+  fuel:
+    burnTicksPerFuelPoint: 160
   # Natural abandoned-car sites: ONLY full-STONE 3x4 marked bays with both four-long lines.
   # These DO NOT alter blocks, or occupy Metropolis road/highway/river parcels.
   autoWrecks:
@@ -80,6 +84,8 @@ vehicles:
     material: MINECART
     customModelData: 0
     showLabel: true
+    # Separate invisible name anchor, raised above the vehicle body so the model cannot hide it.
+    nameTagYOffset: 1.5
     # Native MTVehicles uses an ArmorStand helmet at the clicked block's top.
     # The wreck marker is at that same elevation. No universal Y offset.
     # Use /lostvehicle visuals height <delta> only for fine-tuning a specific pack.
