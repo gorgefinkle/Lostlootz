@@ -321,7 +321,7 @@ public final class VehicleModule implements Listener {
         return false;
     }
 
-    private record ModelCandidate    private record ModelCandidate(String name,String family,int seats,double speed) {}
+    private record ModelCandidate(String name,String family,int seats,double speed) {}
 
     /** Candidate variants are read from MTVehicles itself; names/skins are never invented. */
     private List<ModelCandidate> modelCandidates(String kind){
@@ -492,18 +492,6 @@ public final class VehicleModule implements Listener {
         return item;
     }
 
-    private static ItemStack[] cloneContents(ItemStack[] input){
-        ItemStack[] copy=new ItemStack[input.length];
-        for(int i=0;i<input.length;i++)copy[i]=input[i]==null?null:input[i].clone();
-        return copy;
-    }
-    private static boolean addedNewStack(ItemStack[] before,ItemStack[] after){
-        for(int i=0;i<Math.min(before.length,after.length);i++){
-            if((before[i]==null||before[i].getType().isAir()) && after[i]!=null && !after[i].getType().isAir())return true;
-            if(before[i]!=null&&after[i]!=null&&before[i].isSimilar(after[i])&&after[i].getAmount()>before[i].getAmount())return true;
-        }
-        return false;
-    }
     private static void consumeMainHand(Player player){
         ItemStack item=player.getInventory().getItemInMainHand();
         if(item.getAmount()<=1)player.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
