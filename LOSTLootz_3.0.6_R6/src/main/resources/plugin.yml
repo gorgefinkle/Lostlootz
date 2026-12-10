@@ -1,6 +1,6 @@
 name: LOSTLootz
 main: net.chestloot.plugin.LostLootzPlugin
-version: 3.0.6-Vehicles-R7-CrawlerLootBridge
+version: 3.0.8-Vehicles-R8-RepairFuelNametag
 api-version: '26.2'
 authors: [ChestLoot, Chipbow, LOSTLootz]
 description: Modernized loot, LOS nametags, persistent city locations and democratic city names
@@ -9,7 +9,7 @@ commands:
   lostvehicle:
     aliases: [lostcar, lostcars]
     description: LOSTLootz vehicle crafting, marked parking/helipad salvage sites and repairable wrecks
-    usage: /lostvehicle <status|recipes|models|visuals|redeem|give|model|wreck|scan>
+    usage: /lostvehicle <status|recipes|models|visuals|refuel|redeem|give|model|wreck|scan>
   proximity:
     description: Select personal player-proximity HUD mode
     usage: /proximity <closest|combined|individual|status>
