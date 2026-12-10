@@ -13,7 +13,6 @@ import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import net.chestloot.plugin.vehicles.VehicleModule;
-import net.chestloot.plugin.resourcepacks.MTVPackSender;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -27,7 +26,6 @@ public final class LostLootzPlugin extends JavaPlugin implements Listener {
     private boolean lootEnabled;
     private LootConfig lootTables;
     private VehicleModule vehicleModule;
-    private MTVPackSender mtvPackSender;
 
     @Override
     public void onEnable() {
@@ -53,10 +51,6 @@ public final class LostLootzPlugin extends JavaPlugin implements Listener {
         }
         if (!getDataFolder().isDirectory() && !getDataFolder().mkdirs()) {
             getLogger().severe("Could not create plugin data directory");
-        }
-        if (getConfig().getBoolean("resourcePacks.mtvehicles.enabled", true)) {
-            mtvPackSender = new MTVPackSender(this);
-            mtvPackSender.start();
         }
         boolean vehiclesEnabled=getConfig().getBoolean("vehicles.enabled",true);
         if (vehiclesEnabled) {
@@ -145,7 +139,6 @@ public final class LostLootzPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
-        if (mtvPackSender != null) { mtvPackSender.stop(); mtvPackSender = null; }
         if (cityLimits != null) {cityLimits.disable();cityLimits=null;}
         if (parties != null) {parties.disable();parties=null;}
         if (los != null) { los.disable(); los = null; }
@@ -158,12 +151,6 @@ public final class LostLootzPlugin extends JavaPlugin implements Listener {
         if (!sender.hasPermission("chestloot.admin")) {
             sender.sendMessage("You do not have permission to use this command."); return true;
         }
-        if (args.length == 1 && args[0].equalsIgnoreCase("packstatus")) {
-            sender.sendMessage("MTVehicles server pack: " + (mtvPackSender==null ? "disabled" : mtvPackSender.status()));
-            if (mtvPackSender != null && sender instanceof org.bukkit.entity.Player player) sender.sendMessage(mtvPackSender.playerStatus(player));
-            sender.sendMessage("QualityArmory installed: " + (Bukkit.getPluginManager().isPluginEnabled("QualityArmory") ? "yes (install the matching additive-pack JAR)" : "no"));
-            return true;
-        }
         if (args.length >= 2 && args[0].equalsIgnoreCase("debug")) {
             ArmoryDiagnostics.run(this,sender,lootTables,args);
             return true;
@@ -175,7 +162,7 @@ public final class LostLootzPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("LOSTLootz loot tables reloaded.");
             return true;
         }
-        sender.sendMessage("Usage: /lostlootz <reload|packstatus|debug armory|debug chest [type] [rolls]>");
+        sender.sendMessage("Usage: /lostlootz <reload|debug armory|debug chest [type] [rolls]>");
         return true;
     }
 }
