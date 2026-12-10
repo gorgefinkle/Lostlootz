@@ -43,6 +43,10 @@ vehicles:
     sport: ""
     # Randomly selected from MTVehicles HELICOPTER entries unless explicitly set.
     helicopter: ""
+  # Any item with a vanilla furnace burn duration can refuel a working MTVehicle.
+  # Each 160 burn ticks adds one MTVehicles fuel point; lava buckets return an empty bucket.
+  fuel:
+    burnTicksPerFuelPoint: 160
   # Natural abandoned-car sites: ONLY full-STONE 3x4 marked bays with both four-long lines.
   # These DO NOT alter blocks, or occupy Metropolis road/highway/river parcels.
   autoWrecks:
@@ -59,7 +63,7 @@ vehicles:
       chancePerHelipad: 1.0
       # Rotor clearance above the entire 7x7 pad footprint.
       clearanceBlocks: 6
-  # On repair the wreck is consumed (no duplicating a voucher and a live wreck).
+  # On repair, the wreck is consumed after MTVehicles spawns the replacement vehicle.
   # Native MTVehicles cars transition to a wreck at zero health.
   destruction:
     enabled: true
@@ -80,6 +84,8 @@ vehicles:
     material: MINECART
     customModelData: 0
     showLabel: true
+    # Separate label anchor above the vehicle body; existing wrecks migrate automatically.
+    nameTagYOffset: 1.5
     # Native MTVehicles uses an ArmorStand helmet at the clicked block's top.
     # The wreck marker is at that same elevation. No universal Y offset.
     # Use /lostvehicle visuals height <delta> only for fine-tuning a specific pack.
