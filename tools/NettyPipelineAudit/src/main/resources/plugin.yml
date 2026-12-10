@@ -1,0 +1,15 @@
+name: NettyPipelineAudit
+main: net.lostlootz.diagnostics.netty.NettyPipelineAuditPlugin
+version: 1.0.0
+api-version: '1.21'
+authors: [LOSTLootz Diagnostics]
+description: Read-only snapshots of player Netty pipelines for diagnosing join-time handler installation.
+softdepend: [MTVehicles, BetterModel, CraftEngine, ResourcePackManager]
+commands:
+  nettyaudit:
+    description: Dump the current Netty pipeline for online player connections.
+    usage: /nettyaudit [player]
+    permission: nettyaudit.use
+permissions:
+  nettyaudit.use:
+    default: op
