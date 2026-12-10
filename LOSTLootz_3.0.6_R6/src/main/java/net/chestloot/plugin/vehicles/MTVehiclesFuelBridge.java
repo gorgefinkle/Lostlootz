@@ -145,7 +145,7 @@ final class MTVehiclesFuelBridge {
         var direction = eye.getDirection();
         RayTraceResult target = player.getWorld().rayTraceEntities(
                 eye, direction, 7.0, 0.75,
-                entity -> entity instanceof ArmorStand && isVehicleEntity(entity));
+                entity -> entity instanceof ArmorStand && isMainVehicleEntity(entity));
         if (target == null || target.getHitEntity() == null) {
             player.sendMessage("Look directly at an MTVehicles car within 7 blocks while holding furnace fuel.");
             return true;
@@ -228,6 +228,12 @@ final class MTVehiclesFuelBridge {
             player.sendMessage("Fueling failed safely; your fuel items were not consumed. Check the server log.");
         }
         return true;
+    }
+
+    private boolean isMainVehicleEntity(Entity entity) {
+        if (!isVehicleEntity(entity)) return false;
+        String customName = entity.getCustomName();
+        return customName != null && customName.startsWith("MTVEHICLES_MAIN_");
     }
 
     private boolean isVehicleEntity(Entity entity) {
