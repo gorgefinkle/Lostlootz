@@ -100,12 +100,3 @@ party:
   enabled: true
   maxMembers: 8
 
-# Two independent resource packs on Paper 26.2. QualityArmory sends its own pack
-# and LOSTLootz additionally sends MTVehicles' publicly hosted ZIP.
-# The MTV URL MUST be a direct publicly reachable .zip download (not an HTML page).
-# LOSTLootz downloads it once asynchronously to verify ZIP format and compute SHA1.
-# If unavailable, vehicle pack delivery is skipped safely and logged.
-resourcePacks:
-  mtvehicles:
-    enabled: true
-    url: "https://mtvehicles.nl/resourcepack/MTVehicles_Pack_v0.2.3_1.21.4.zip"
