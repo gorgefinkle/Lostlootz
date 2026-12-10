@@ -56,9 +56,9 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.SplittableRandom;
 
-/** LOSTLootz vehicle crafting, renewable loot, and placed salvage sites.
- * MTVehicles is deliberately used only for the final, native voucher issuance.
- * An incomplete/absent MTVehicles installation can never destroy crafted materials.
+/** LOSTLootz vehicle crafting, per-wreck salvage repairs, and placed salvage sites.
+ * MTVehicles owns vehicle movement/fuel storage; this module supplies ordinary
+ * furnace fuels and issues native vehicle vouchers only after a successful rebuild.
  */
 public final class VehicleModule implements Listener {
     private final JavaPlugin plugin;
@@ -140,7 +140,7 @@ public final class VehicleModule implements Listener {
             case "engine"->"Rebuilt Engine";
             case "wheels"->"Set of Car Wheels";
             case "battery"->"Car Battery";
-            case "fuel"->"Fuel Can Voucher";
+            case "fuel"->"Legacy Coal Fuel";
             default->"Vehicle Kit: " + id.substring(4).toUpperCase(Locale.ROOT);
         };
         meta.displayName(Component.text(label));
