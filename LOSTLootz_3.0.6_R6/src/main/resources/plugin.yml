@@ -1,6 +1,6 @@
 name: LOSTLootz
 main: net.chestloot.plugin.LostLootzPlugin
-version: 3.0.6-Vehicles-R6.1-StartupIsolation
+version: 3.0.6-Vehicles-R6.2-ResourcePackManager
 api-version: '26.2'
 authors: [ChestLoot, Chipbow, LOSTLootz]
 description: Modernized loot, LOS nametags, persistent city locations and democratic city names
@@ -22,7 +22,7 @@ commands:
   lostlootz:
     aliases: [chestloot, cl, chestlootz]
     description: Reload and debug LOSTLootz chest and QualityArmory integration
-    usage: /lostlootz <reload|packstatus|debug armory|debug chest [type] [rolls]>
+    usage: /lostlootz <reload|debug armory|debug chest [type] [rolls]>
     permission: chestloot.admin
   lost:
     description: LOSTNameTags debugging commands
