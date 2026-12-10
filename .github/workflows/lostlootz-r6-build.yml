@@ -44,10 +44,12 @@ jobs:
             -d target/verification-classes \
             verification/HelipadPatternAudit.java \
             verification/ParkingPatternAudit.java \
-            verification/VehicleStartupIsolationAudit.java
+            verification/VehicleStartupIsolationAudit.java \
+            verification/VehicleRepairFuelAudit.java
           java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.HelipadPatternAudit
           java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.ParkingPatternAudit
           java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.VehicleStartupIsolationAudit
+          java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.VehicleRepairFuelAudit
 
       - name: Verify standalone MTVehicles pack sender is absent
         shell: bash
