@@ -13,8 +13,14 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +32,9 @@ public final class NettyPipelineAuditPlugin extends JavaPlugin implements Listen
             "LodServerSupport", "ProtocolLib", "PacketEvents"
     };
 
+    private final Object logLock = new Object();
+    private Path logFile;
+
     @Override
     public void onEnable() {
         Bukkit.getPluginManager().registerEvents(this, this);
@@ -33,19 +42,28 @@ public final class NettyPipelineAuditPlugin extends JavaPlugin implements Listen
             getCommand("nettyaudit").setExecutor(this);
         }
 
-        getLogger().info("Read-only Netty audit enabled.");
-        getLogger().info("Server=" + Bukkit.getName() + " | " + Bukkit.getVersion()
-                + " | Java=" + System.getProperty("java.version"));
-        for (String pluginName : WATCHED_PLUGINS) {
-            Plugin plugin = Bukkit.getPluginManager().getPlugin(pluginName);
-            getLogger().info("Plugin " + pluginName + "="
-                    + (plugin == null ? "NOT INSTALLED" : plugin.getDescription().getVersion()
-                    + (plugin.isEnabled() ? " (enabled)" : " (disabled)")));
+        try {
+            Files.createDirectories(getDataFolder().toPath());
+            logFile = getDataFolder().toPath().resolve("netty-pipeline-audit.log");
+            writeAudit("============================================================");
+            writeAudit("SESSION START | Server=" + Bukkit.getName() + " | " + Bukkit.getVersion()
+                    + " | Java=" + System.getProperty("java.version"));
+            for (String pluginName : WATCHED_PLUGINS) {
+                Plugin plugin = Bukkit.getPluginManager().getPlugin(pluginName);
+                writeAudit("PLUGIN " + pluginName + "="
+                        + (plugin == null ? "NOT INSTALLED" : plugin.getDescription().getVersion()
+                        + (plugin.isEnabled() ? " (enabled)" : " (disabled)")));
+            }
+            getLogger().info("Read-only Netty audit enabled. Details are being written to "
+                    + logFile.toAbsolutePath());
+        } catch (IOException error) {
+            getLogger().severe("Could not create the Netty audit log: " + error);
         }
     }
 
     @Override
     public void onDisable() {
+        writeAudit("SESSION END");
         getLogger().info("Read-only Netty audit disabled.");
     }
 
@@ -96,7 +114,7 @@ public final class NettyPipelineAuditPlugin extends JavaPlugin implements Listen
             Object networkConnection = readField(gameListener, "connection");
             return readField(networkConnection, "channel");
         } catch (Throwable error) {
-            getLogger().warning("SNAPSHOT player=" + player.getName() + " phase=" + phase
+            writeAudit("SNAPSHOT player=" + player.getName() + " phase=" + phase
                     + " channel-resolution=FAILED cause=" + rootCause(error));
             return null;
         }
@@ -123,15 +141,32 @@ public final class NettyPipelineAuditPlugin extends JavaPlugin implements Listen
             }
 
             Object active = invoke(channel, "isActive");
-            getLogger().info("SNAPSHOT player=" + playerName + " phase=" + phase
+            writeAudit("SNAPSHOT player=" + playerName + " phase=" + phase
                     + " channelId=" + Integer.toHexString(System.identityHashCode(channel))
                     + " active=" + active
                     + " packet_handler=" + names.contains("packet_handler")
                     + " connectionHandlers=" + connectionHandlers);
-            getLogger().info("PIPELINE player=" + playerName + " phase=" + phase + " " + typed);
+            writeAudit("PIPELINE player=" + playerName + " phase=" + phase + " " + typed);
         } catch (Throwable error) {
-            getLogger().warning("SNAPSHOT player=" + playerName + " phase=" + phase
+            writeAudit("SNAPSHOT player=" + playerName + " phase=" + phase
                     + " pipeline-read=FAILED cause=" + rootCause(error));
+        }
+    }
+
+    private void writeAudit(String message) {
+        String entry = "[" + Instant.now() + "] " + message + System.lineSeparator();
+        synchronized (logLock) {
+            if (logFile == null) {
+                getLogger().warning("Audit log unavailable; diagnostic entry follows: " + message);
+                return;
+            }
+            try {
+                Files.writeString(logFile, entry, StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            } catch (IOException error) {
+                getLogger().severe("Unable to write Netty audit log: " + error
+                        + " | entry=" + message);
+            }
         }
     }
 
@@ -167,6 +202,11 @@ public final class NettyPipelineAuditPlugin extends JavaPlugin implements Listen
         return current.getClass().getName() + ": " + current.getMessage();
     }
 
+    private String logLocation() {
+        return logFile == null ? "plugins/NettyPipelineAudit/netty-pipeline-audit.log"
+                : logFile.toAbsolutePath().toString();
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission("nettyaudit.use")) {
@@ -180,17 +220,17 @@ public final class NettyPipelineAuditPlugin extends JavaPlugin implements Listen
                 sender.sendMessage("Player is not online: " + args[0]);
             } else {
                 dumpPlayer(player, "command");
-                sender.sendMessage("Netty pipeline snapshot written to console for " + player.getName() + ".");
+                sender.sendMessage("Netty pipeline snapshot appended to " + logLocation());
             }
             return true;
         }
 
         if (sender instanceof Player player) {
             dumpPlayer(player, "command");
-            sender.sendMessage("Netty pipeline snapshot written to console for " + player.getName() + ".");
+            sender.sendMessage("Netty pipeline snapshot appended to " + logLocation());
         } else {
             for (Player player : Bukkit.getOnlinePlayers()) dumpPlayer(player, "command");
-            sender.sendMessage("Netty pipeline snapshots written to console for all online players.");
+            sender.sendMessage("Netty pipeline snapshots appended to " + logLocation());
         }
         return true;
     }
