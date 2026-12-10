@@ -1,3 +1,28 @@
+# LOSTLootz R6.3 — varied wreck repairs and ordinary furnace fuel
+
+This test candidate is based directly on the R6.2 ResourcePackManager/startup-isolation branch. It keeps the scanner, helipad containment, MTVehicles lifecycle isolation, and ResourcePackManager-only pack delivery.
+
+## Changes in R6.3
+
+- Every abandoned car or helicopter gets its own repair profile, selected from vehicle-type-specific combinations and quantities of the existing engine, wheel, battery, and chassis parts. The exact bill is stored on that wreck and does not reroll after a restart or visual refresh. Older wrecks receive a saved bill the first time they are interacted with.
+- Successful repairs spawn the actual MTVehicle using MTVehicles' normal give command. No MTVehicles vehicle voucher item is created. Repair parts and the wreck are only consumed after a new nearby vehicle entity is detected.
+- `/lostvehicle refuel` accepts any held item for which Paper reports a furnace burn duration. Fuel added is proportional to the item's normal furnace burn time. Lava buckets return empty buckets. MTVehicles continues to own the vehicle's fuel gauge and fuel consumption.
+- Wreck nametags now use a separate invisible marker 1.5 blocks above the wreck, instead of attaching the name to the vehicle skin stand where the model can obscure it. Existing loaded wrecks and wrecks loaded later migrate to visual revision 7.
+- No zombie/crawler salvage hook, crawler car-part drops, money, pricing, fuel token, or special fuel item path is included. No changes to Metropolis generation, wreck-site selection, or resource-pack aggregation are intended.
+
+## R6.3 test procedure
+
+1. Build and install `LOSTLootz-Paper26.2-R6.3.jar` over the R6.2 baseline. Keep the existing Metropolis data, MTVehicles data, and ResourcePackManager pack configuration.
+2. Inspect several abandoned cars and helicopters. The displayed repair bill should vary by wreck. Restart and inspect the same wrecks again; their saved requirements must not change.
+3. Carry the required parts and interact with a wreck. Confirm MTVehicles spawns an actual vehicle near the player, not an inventory vehicle item. On an invalid model or failed spawn, the wreck and repair parts must remain.
+4. Aim at a working MTVehicles car within 7 blocks, hold coal, charcoal, wood, a lava bucket, or another normal furnace fuel, then run `/lostvehicle refuel`. Verify the MTVehicles fuel gauge rises according to the furnace burn duration, the correct fuel is consumed, and a lava bucket returns an empty bucket.
+5. Check the wreck label from several angles. It should float above the body. `/lostvehicle visuals refresh` rebuilds loaded wreck visuals; unloaded wrecks migrate when their chunks load.
+
+The default scale is `vehicles.fuel.burnTicksPerFuelPoint: 160`. The label height is `vehicles.wreckDisplay.nameTagYOffset: 1.5`. Existing saved configuration files are not overwritten; missing values use these code defaults.
+
+**Verification status:** CI build and offline audits are required before this candidate is handed over. They do not replace a live Paper 26.2 + MTVehicles 2.5.9 runtime test.
+
+---
 # R2 vehicle discovery update
 
 This version adds automatic abandoned-car salvage sites in safe Metropolis city parcels. See `VEHICLES_R2_TEST_NOTES.txt` for installation, commands, limitations, and verification.
