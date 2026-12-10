@@ -56,18 +56,27 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.SplittableRandom;
 
-/** LOSTLootz vehicle crafting, renewable loot, and placed salvage sites.
- * MTVehicles is deliberately used only for the final, native voucher issuance.
- * An incomplete/absent MTVehicles installation can never destroy crafted materials.
+/** LOSTLootz vehicle crafting, per-wreck salvage repairs, and placed salvage sites.
+ * MTVehicles owns vehicle movement/fuel storage; this module supplies ordinary
+ * furnace fuels and issues native vehicle vouchers only after a successful rebuild.
  */
 public final class VehicleModule implements Listener {
     private final JavaPlugin plugin;
-    private final NamespacedKey itemKey, wreckKind, wreckUntil, wreckVisual, wreckVisualVersion, wreckFacing, wreckHealth, wreckMaxHealth, wreckExactModel;
+    private final NamespacedKey itemKey, wreckKind, wreckUntil, wreckVisual, wreckVisualVersion, wreckFacing, wreckHealth, wreckMaxHealth, wreckExactModel, wreckRepairCost;
     private final Map<UUID, Long> recentWreckHits = new HashMap<>();
     private boolean loggedMissingHelicopterRotor;
     private final MTVehicleLifecycle vehicleLifecycle;
+    private final MTVehiclesFuelBridge fuelBridge;
     private final VehicleWreckSpawner wreckSpawner;
     private static final String[] MODEL_KINDS={"sedan","pickup","van","sport","helicopter"};
+    private static final String[] REPAIR_PART_ORDER={"engine","wheels","battery","chassis"};
+    private static final int[][] CAR_REPAIR_PROFILES={
+        {1,1,1,0}, {1,2,1,0}, {2,1,1,0}, {1,1,2,0},
+        {1,2,1,1}, {2,2,1,1}, {1,1,1,2}
+    };
+    private static final int[][] HELICOPTER_REPAIR_PROFILES={
+        {1,0,1,1}, {2,0,1,1}, {1,0,2,1}, {1,0,1,2}
+    };
 
     public VehicleModule(JavaPlugin plugin) {
         this.plugin=plugin;
@@ -80,7 +89,8 @@ public final class VehicleModule implements Listener {
         wreckHealth=new NamespacedKey(plugin,"derelict_health");
         wreckMaxHealth=new NamespacedKey(plugin,"derelict_max_health");
         wreckExactModel=new NamespacedKey(plugin,"derelict_mtv_exact_model");
-        if(!plugin.getConfig().getBoolean("vehicles.enabled",true)){wreckSpawner=null;vehicleLifecycle=null;return;}
+        wreckRepairCost=new NamespacedKey(plugin,"derelict_repair_cost");
+        if(!plugin.getConfig().getBoolean("vehicles.enabled",true)){wreckSpawner=null;vehicleLifecycle=null;fuelBridge=null;return;}
         // MTVehicles uses a full-sized ArmorStand helmet at the parking surface.
         // Do not migrate legacy ItemDisplay modelYOffset to another guessed value:
         // those values apply to a DIFFERENT renderer and are intentionally ignored.
@@ -91,6 +101,7 @@ public final class VehicleModule implements Listener {
         plugin.getServer().getPluginManager().registerEvents(this,plugin);
         wreckSpawner=new VehicleWreckSpawner(plugin,this);
         vehicleLifecycle=new MTVehicleLifecycle(plugin,this);
+        fuelBridge=new MTVehiclesFuelBridge(plugin);
         // Previously scanned chunks are never visited by the natural scanner again;
         // migrate their EXISTING visuals independently, without new wreck generation.
         Bukkit.getScheduler().runTaskLater(plugin, this::scheduleLoadedVisualMigration, 80L);
@@ -102,7 +113,7 @@ public final class VehicleModule implements Listener {
     /** One existing, fully tagged LOSTLootz vehicle salvage item for optional crawler loot integration. */
     public ItemStack crawlerSalvageDrop(){
         if(!isEnabled())return null;
-        String[] salvage={"chassis","engine","wheels","battery","fuel"};
+        String[] salvage={"chassis","engine","wheels","battery"};
         return component(salvage[ThreadLocalRandom.current().nextInt(salvage.length)]);
     }
     NamespacedKey wreckKey(){return wreckKind;}
@@ -129,7 +140,7 @@ public final class VehicleModule implements Listener {
             case "engine"->"Rebuilt Engine";
             case "wheels"->"Set of Car Wheels";
             case "battery"->"Car Battery";
-            case "fuel"->"Fuel Can Voucher";
+            case "fuel"->"Legacy Coal Fuel";
             default->"Vehicle Kit: " + id.substring(4).toUpperCase(Locale.ROOT);
         };
         meta.displayName(Component.text(label));
@@ -151,8 +162,8 @@ public final class VehicleModule implements Listener {
                 Component.text("Use this battery to repair a broken vehicle's electrical system.")
             );
             case "fuel" -> List.of(
-                Component.text("VEHICLE FUEL VOUCHER"),
-                Component.text("Right-click to redeem 25 units of MTVehicles fuel.")
+                Component.text("LEGACY FUEL ITEM"),
+                Component.text("This is coal-based legacy loot. Use /lostvehicle refuel to burn it like ordinary coal.")
             );
             default -> List.of(
                 Component.text("MTVEHICLES REDEMPTION KIT"),
@@ -183,9 +194,6 @@ public final class VehicleModule implements Listener {
         ShapedRecipe battery=new ShapedRecipe(key("battery"),component("battery")).shape(" R ","CIC"," R ");
         battery.setIngredient('R',Material.REDSTONE);battery.setIngredient('C',Material.COPPER_INGOT);battery.setIngredient('I',Material.IRON_INGOT);
         Bukkit.addRecipe(battery);
-        ShapedRecipe fuel=new ShapedRecipe(key("fuel"),component("fuel")).shape("CCC","CBC","CCC");
-        fuel.setIngredient('C',Material.CHARCOAL);fuel.setIngredient('B',Material.BUCKET);
-        Bukkit.addRecipe(fuel);
         ShapedRecipe kit=new ShapedRecipe(key("sedan"),component("kit_sedan")).shape(" E ","WCW"," B ");
         kit.setIngredient('E',exact("engine"));kit.setIngredient('W',exact("wheels"));
         kit.setIngredient('C',exact("chassis"));kit.setIngredient('B',exact("battery"));
@@ -219,11 +227,10 @@ public final class VehicleModule implements Listener {
         String picked;
         int n=ThreadLocalRandom.current().nextInt(100);
         if(n<3 && level>=3 && (context.equals("salvage") || context.equals("transport") || context.equals("industrial")))picked="kit_sedan";
-        else if(n<23)picked="wheels";
-        else if(n<46)picked="battery";
-        else if(n<65)picked="engine";
-        else if(n<80)picked="chassis";
-        else picked="fuel";
+        else if(n<25)picked="wheels";
+        else if(n<50)picked="battery";
+        else if(n<75)picked="engine";
+        else picked="chassis";
         rolled.add(component(picked));
     }
     private static int parseInt(String s,int fallback){try{return Integer.parseInt(s);}catch(NumberFormatException ex){return fallback;}}
@@ -233,10 +240,16 @@ public final class VehicleModule implements Listener {
         if(event.getHand()!=org.bukkit.inventory.EquipmentSlot.HAND)return;
         if(event.getAction()!=Action.RIGHT_CLICK_AIR && event.getAction()!=Action.RIGHT_CLICK_BLOCK)return;
         String what=id(event.getPlayer().getInventory().getItemInMainHand());
-        if(what==null || !(what.startsWith("kit_")||what.equals("fuel")))return;
+        if(what==null)return;
+        if(what.equals("fuel")){
+            event.setCancelled(true);
+            event.getPlayer().sendMessage("Special MTVehicles fuel vouchers are retired. This legacy coal item can be burned with /lostvehicle refuel, just like ordinary coal.");
+            return;
+        }
+        if(!what.startsWith("kit_"))return;
         event.setCancelled(true);
         Player player=event.getPlayer();
-        String target=what.equals("fuel")?"fuel":what.substring(4);
+        String target=what.substring(4);
         if(issueVoucher(player,target)){
             consumeMainHand(player);
             player.sendMessage("Vehicle supplies redeemed. Check your inventory.");
@@ -253,8 +266,7 @@ public final class VehicleModule implements Listener {
             player.sendMessage("Make one empty inventory slot before redeeming this vehicle kit.");return false;
         }
         String command;
-        if("fuel".equals(kind))command="mtv givefuel "+player.getName()+" 25";
-        else {
+        {
             String model=originalModel!=null&&!originalModel.isBlank()?originalModel:modelFor(kind);
             if(model.isEmpty()){
                 player.sendMessage("No valid MTVehicles model found for "+kind+". Set one using /lostvehicle model "+kind+" <full model name>.");return false;
@@ -468,23 +480,52 @@ public final class VehicleModule implements Listener {
         else item.setAmount(item.getAmount()-1);
     }
 
-    private boolean hasParts(Player player,String kind){
-        int engine=0,wheels=0,battery=0,chassis=0;
-        for(ItemStack stack:player.getInventory().getStorageContents()){
-            String id=id(stack); if(id==null)continue;
-            if(id.equals("engine"))engine+=stack.getAmount();
-            if(id.equals("wheels"))wheels+=stack.getAmount();
-            if(id.equals("battery"))battery+=stack.getAmount();
-            if(id.equals("chassis"))chassis+=stack.getAmount();
-        }
-        if(kind.equals("helicopter"))return engine>=1 && chassis>=1 && battery>=1;
-        return engine>=1 && wheels>=2 && battery>=1;
+    private Map<String,Integer> repairCost(Interaction wreck,String kind){
+        String stored=wreck.getPersistentDataContainer().get(wreckRepairCost,PersistentDataType.STRING);
+        Map<String,Integer> parsed=parseRepairCost(stored);
+        if(!parsed.isEmpty())return parsed;
+        int[][] profiles=kind.equals("helicopter")?HELICOPTER_REPAIR_PROFILES:CAR_REPAIR_PROFILES;
+        int[] selected=profiles[ThreadLocalRandom.current().nextInt(profiles.length)];
+        Map<String,Integer> generated=new java.util.LinkedHashMap<>();
+        for(int i=0;i<REPAIR_PART_ORDER.length;i++)if(selected[i]>0)generated.put(REPAIR_PART_ORDER[i],selected[i]);
+        wreck.getPersistentDataContainer().set(wreckRepairCost,PersistentDataType.STRING,encodeRepairCost(generated));
+        return generated;
     }
-    private void takeParts(Player player,String kind){
-        removePart(player,"engine",1);
-        if(kind.equals("helicopter"))removePart(player,"chassis",1);
-        else removePart(player,"wheels",2);
-        removePart(player,"battery",1);
+    private Map<String,Integer> parseRepairCost(String encoded){
+        Map<String,Integer> parsed=new java.util.LinkedHashMap<>();
+        if(encoded==null||encoded.isBlank())return parsed;
+        for(String entry:encoded.split(",")){
+            String[] pair=entry.split("=",2);
+            if(pair.length!=2||!Arrays.asList(REPAIR_PART_ORDER).contains(pair[0]))return new java.util.LinkedHashMap<>();
+            int amount=parseInt(pair[1],0);
+            if(amount<1||amount>16)return new java.util.LinkedHashMap<>();
+            parsed.put(pair[0],amount);
+        }
+        return parsed;
+    }
+    private String encodeRepairCost(Map<String,Integer> cost){
+        List<String> encoded=new ArrayList<>();
+        for(String part:REPAIR_PART_ORDER){Integer amount=cost.get(part);if(amount!=null&&amount>0)encoded.add(part+"="+amount);}
+        return String.join(",",encoded);
+    }
+    private String describeRepairCost(Map<String,Integer> cost){
+        Map<String,String> labels=Map.of("engine","Rebuilt Engine","wheels","Wheel Sets","battery","Car Battery","chassis","Salvaged Chassis");
+        List<String> parts=new ArrayList<>();
+        for(String part:REPAIR_PART_ORDER){Integer amount=cost.get(part);if(amount!=null&&amount>0)parts.add(labels.get(part)+" ×"+amount);}
+        return String.join(", ",parts);
+    }
+    private boolean hasParts(Player player,Map<String,Integer> cost){
+        Map<String,Integer> available=new java.util.HashMap<>();
+        for(ItemStack stack:player.getInventory().getStorageContents()){
+            String part=id(stack);if(part!=null&&Arrays.asList(REPAIR_PART_ORDER).contains(part))
+                available.merge(part,stack.getAmount(),Integer::sum);
+        }
+        for(Map.Entry<String,Integer> required:cost.entrySet())
+            if(available.getOrDefault(required.getKey(),0)<required.getValue())return false;
+        return true;
+    }
+    private void takeParts(Player player,Map<String,Integer> cost){
+        for(Map.Entry<String,Integer> required:cost.entrySet())removePart(player,required.getKey(),required.getValue());
     }
     private void removePart(Player player,String wanted,int amount){
         PlayerInventory inv=player.getInventory();
@@ -510,14 +551,14 @@ public final class VehicleModule implements Listener {
         if(until>System.currentTimeMillis()){
             player.sendMessage("This wreck was already stripped. Return after it replenishes.");return;
         }
-        if(!hasParts(player,kind)){
-            if(kind.equals("helicopter"))player.sendMessage("Repair this helicopter with 1 Rebuilt Engine, 1 Salvaged Chassis, and 1 Car Battery (in your inventory).");
-            else player.sendMessage("Repair this "+kind+" with 1 Rebuilt Engine, 2 Wheel Sets, and 1 Car Battery (in your inventory).");
+        Map<String,Integer> cost=repairCost(wreck,kind);
+        if(!hasParts(player,cost)){
+            player.sendMessage("Repair this "+kind+" requires: "+describeRepairCost(cost)+".");
             return;
         }
         String exact=wreck.getPersistentDataContainer().get(wreckExactModel,PersistentDataType.STRING);
         if(!issueVoucher(player,kind,exact))return;
-        takeParts(player,kind);
+        takeParts(player,cost);
         removeWreck(wreck);
         player.sendMessage("You rebuilt the " + kind + "! The wreck was consumed; the MTVehicles voucher is now in your inventory.");
     }
@@ -619,6 +660,7 @@ public final class VehicleModule implements Listener {
         hit.setPersistent(true);hit.setInvulnerable(false);
         hit.getPersistentDataContainer().set(wreckKind,PersistentDataType.STRING,kind);
         if(exactModel!=null && !exactModel.isBlank())hit.getPersistentDataContainer().set(wreckExactModel,PersistentDataType.STRING,exactModel);
+        repairCost(hit,kind);
         int health=Math.max(1,Math.min(20,initialHits));
         hit.getPersistentDataContainer().set(wreckHealth,PersistentDataType.INTEGER,health);
         hit.getPersistentDataContainer().set(wreckMaxHealth,PersistentDataType.INTEGER,health);
@@ -678,8 +720,7 @@ public final class VehicleModule implements Listener {
             skin.setInvulnerable(true);
             skin.setSilent(true);
             skin.getEquipment().setHelmet(model);
-            skin.customName(Component.text("Abandoned " + kind.toUpperCase(Locale.ROOT) + " - " + conditionLabel(hit) + " - repairable"));
-            skin.setCustomNameVisible(plugin.getConfig().getBoolean("vehicles.wreckDisplay.showLabel",true));
+            skin.setCustomNameVisible(false); // The raised, separate label anchor below owns the nametag.
             skin.getPersistentDataContainer().set(wreckVisual,PersistentDataType.STRING,hit.getUniqueId().toString());
             if(kind.equals("helicopter")){
                 String exact=hit.getPersistentDataContainer().get(wreckExactModel,PersistentDataType.STRING);
@@ -694,8 +735,23 @@ public final class VehicleModule implements Listener {
         }else{
             spawnBlockWreck(facingLocation,kind,hit.getUniqueId().toString());
         }
-        hit.getPersistentDataContainer().set(wreckVisualVersion,PersistentDataType.INTEGER,6);
+        spawnWreckNameTag(location,kind,hit.getUniqueId().toString(),conditionLabel(hit));
+        hit.getPersistentDataContainer().set(wreckVisualVersion,PersistentDataType.INTEGER,7);
         return usedModel;
+    }
+
+    private void spawnWreckNameTag(Location origin,String kind,String link,String condition){
+        if(!plugin.getConfig().getBoolean("vehicles.wreckDisplay.showLabel",true))return;
+        double offset=plugin.getConfig().getDouble("vehicles.wreckDisplay.nameTagYOffset",1.5);
+        offset=Math.max(0.5,Math.min(4.0,Double.isFinite(offset)?offset:1.5));
+        Location labelLocation=origin.clone().add(0,offset,0);
+        ArmorStand label=(ArmorStand)origin.getWorld().spawnEntity(labelLocation,EntityType.ARMOR_STAND);
+        label.setVisible(false);label.setGravity(false);label.setBasePlate(false);label.setArms(false);
+        label.setSmall(false);label.setMarker(true);label.setCollidable(false);label.setPersistent(true);
+        label.setInvulnerable(true);label.setSilent(true);
+        label.customName(Component.text("Abandoned "+kind.toUpperCase(Locale.ROOT)+" - "+condition+" - repairable"));
+        label.setCustomNameVisible(true);
+        label.getPersistentDataContainer().set(wreckVisual,PersistentDataType.STRING,link);
     }
 
     /** A salvaged site's facing is persisted separately from its position/cooldown.
@@ -770,7 +826,7 @@ public final class VehicleModule implements Listener {
         for(Entity entity:event.getChunk().getEntities()){
             if(entity instanceof Interaction hit &&
                hit.getPersistentDataContainer().has(wreckKind,PersistentDataType.STRING) &&
-               hit.getPersistentDataContainer().getOrDefault(wreckVisualVersion,PersistentDataType.INTEGER,0)<6){
+               hit.getPersistentDataContainer().getOrDefault(wreckVisualVersion,PersistentDataType.INTEGER,0)<7){
                 oldWreck=true;break;
             }
         }
@@ -792,7 +848,7 @@ public final class VehicleModule implements Listener {
 
     /** Upgrade existing R2/R3 visuals without losing persistent repair progress or spawning more sites. */
     boolean refreshWreckVisual(Interaction hit) {
-        if(hit.getPersistentDataContainer().getOrDefault(wreckVisualVersion,PersistentDataType.INTEGER,0)>=6)return false;
+        if(hit.getPersistentDataContainer().getOrDefault(wreckVisualVersion,PersistentDataType.INTEGER,0)>=7)return false;
         String kind=hit.getPersistentDataContainer().get(wreckKind,PersistentDataType.STRING);
         if(kind==null)return false;
         clearWreckVisual(hit);
@@ -865,8 +921,8 @@ public final class VehicleModule implements Listener {
 
     public boolean command(CommandSender sender,String[] args){
         if(args.length==0){
-            sender.sendMessage("/lostvehicle status | /lostvehicle recipes | /lostvehicle models | /lostvehicle visuals | /lostvehicle redeem");
-            if(sender.hasPermission("chestloot.admin"))sender.sendMessage("Admin: /lostvehicle give <player> <chassis|engine|wheels|battery|fuel|kit_sedan|kit_pickup|kit_van|kit_sport> [count], /lostvehicle model <kind> <full MTVehicles name> (including helicopter), /lostvehicle wreck <kind|remove> | /lostvehicle scan, /lostvehicle wreck face <north|east|south|west|look>");
+            sender.sendMessage("/lostvehicle status | /lostvehicle recipes | /lostvehicle models | /lostvehicle visuals | /lostvehicle refuel | /lostvehicle redeem");
+            if(sender.hasPermission("chestloot.admin"))sender.sendMessage("Admin: /lostvehicle give <player> <chassis|engine|wheels|battery|kit_sedan|kit_pickup|kit_van|kit_sport> [count], /lostvehicle model <kind> <full MTVehicles name> (including helicopter), /lostvehicle wreck <kind|remove> | /lostvehicle scan, /lostvehicle wreck face <north|east|south|west|look>");
             return true;
         }
         String action=args[0].toLowerCase(Locale.ROOT);
@@ -879,7 +935,7 @@ public final class VehicleModule implements Listener {
             return true;
         }
         if(action.equals("recipes")){
-            sender.sendMessage("Vehicle parts: chassis (iron/planks), engine (iron/redstone/copper), wheels (black wool/iron), battery (redstone/copper/iron), and fuel (charcoal/bucket). Car wrecks repair with 1 engine, 2 wheel sets and 1 battery. Helicopter wrecks repair with 1 engine, 1 chassis and 1 battery. Assemble an engine, two wheel sets, chassis and battery in a crafting table for a sedan kit. Upgrade with iron block+chest (pickup), glass+chest (van), or diamond+redstone block (sport).");return true;
+            sender.sendMessage("Repair parts: chassis (iron/planks), engine (iron/redstone/copper), wheels (black wool/iron), battery (redstone/copper/iron). Each abandoned vehicle has its own saved repair bill using a different combination/quantity of these parts. Assemble an engine, two wheel sets, chassis and battery in a crafting table for a sedan kit. Upgrade with iron block+chest (pickup), glass+chest (van), or diamond+redstone block (sport). Fuel working vehicles with any vanilla furnace fuel using /lostvehicle refuel while looking at the vehicle.");return true;
         }
         if(action.equals("visuals")){
             if(args.length==1){
@@ -924,20 +980,25 @@ public final class VehicleModule implements Listener {
             if(requested.equals("mtv"))sender.sendMessage("The official MTVehicles resource pack must be active on clients; without it the vehicles will render as hoes. Missing catalog entries fall back to block displays.");
             return true;
         }
+        if(action.equals("refuel") && sender instanceof Player player){
+            if(fuelBridge==null){player.sendMessage("Vehicle module is disabled.");return true;}
+            return fuelBridge.refuel(player);
+        }
         if(action.equals("models")){
             for(String kind:MODEL_KINDS)sender.sendMessage(kind+" -> "+(modelFor(kind).isEmpty()?"NOT SET":modelFor(kind)));
             return true;
         }
         if(action.equals("redeem") && sender instanceof Player player){
             ItemStack hand=player.getInventory().getItemInMainHand();String id=id(hand);
-            if(id==null||!(id.startsWith("kit_")||id.equals("fuel")))player.sendMessage("Hold a LOSTLootz vehicle kit or fuel voucher.");
-            else if(issueVoucher(player,id.equals("fuel")?"fuel":id.substring(4)))consumeMainHand(player);
+            if(id==null||!id.startsWith("kit_"))player.sendMessage("Hold a LOSTLootz vehicle kit.");
+            else if(issueVoucher(player,id.substring(4)))consumeMainHand(player);
             return true;
         }
         if(!sender.hasPermission("chestloot.admin")){sender.sendMessage("Permission denied.");return true;}
         if(action.equals("give") && args.length>=3){
             Player target=Bukkit.getPlayerExact(args[1]);
             if(target==null){sender.sendMessage("Player not online.");return true;}
+            if(args[2].equalsIgnoreCase("fuel")){sender.sendMessage("Special fuel vouchers are retired. Players now refuel vehicles with ordinary furnace fuel using /lostvehicle refuel.");return true;}
             int count=args.length>=4?Math.max(1,Math.min(32,parseInt(args[3],1))):1;
             try{
                 for(int i=0;i<count;i++)target.getInventory().addItem(component(args[2].toLowerCase(Locale.ROOT)));

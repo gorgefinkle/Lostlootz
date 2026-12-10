@@ -1,3 +1,24 @@
+# LOSTLootz R8 — variable wreck repairs and furnace fuel
+
+This R8 test candidate adds three vehicle changes without changing Metropolis generation or existing wreck locations:
+
+- Each newly spawned abandoned car or helicopter receives its own persisted repair bill. Bills select different combinations and quantities of the existing engine, wheel, battery and chassis salvage parts. The exact bill stays attached to that wreck across restarts and visual refreshes; old wrecks receive a bill the first time they are interacted with.
+- MTVehicles no longer receives LOSTLootz fuel vouchers. Players refuel a working vehicle by holding any item that Minecraft accepts as furnace fuel, looking at the vehicle's main body within 7 blocks, and running `/lostvehicle refuel`. The added fuel is calculated from the item's actual Paper furnace burn duration; the tank remains MTVehicles' normal 0–100 fuel gauge and continues to drain through MTVehicles while driving. Lava-bucket container returns are preserved. The default scale is 160 furnace burn ticks per MTV fuel point (a coal item adds 10 points).
+- Wreck labels now use a separate invisible anchor 1.5 blocks above the wreck marker, instead of attaching the label to the vehicle skin stand where the car model could cover it. Existing loaded wrecks and wrecks loaded later are migrated to visual revision 7. `/lostvehicle visuals refresh` rebuilds loaded wrecks.
+
+Special MTVehicles jerrycans are not required for this refuelling path. Existing MTVehicles fuel consumption remains enabled; the new integration only changes how players add fuel. Legacy LOSTLootz coal-based fuel items can still be used as ordinary coal through `/lostvehicle refuel`, but are no longer redeemed through `mtv givefuel`. The old fuel recipe, chest-drop roll, and crawler-salvage roll have been removed.
+
+## R8 test procedure
+
+1. Install the R8 JAR with the existing MTVehicles 2.5.9 installation and keep the existing `plugins/MTVehicles/vehicleData.yml` data.
+2. Spawn or locate several abandoned cars. Right-click each wreck while carrying repair parts; the chat message displays that wreck's saved repair bill. Compare different wrecks and restart once to verify each bill remains unchanged.
+3. Restore a vehicle voucher from a wreck, place the vehicle, and try `/lostvehicle refuel` while looking directly at its main body. Test coal, charcoal, a wooden fuel, and a lava bucket. Confirm the correct amount is consumed, a bucket is returned for lava, the MTVehicles fuel gauge rises, and the fuel level still drains normally while driving.
+4. Inspect the wreck nametag from common approach angles. It should float clearly above the car body. For already loaded wrecks, run `/lostvehicle visuals refresh`; for unloaded ones, visit their chunks to trigger the visual migration.
+
+The furnace-fuel scale and label height can be adjusted in `plugins/LOSTLootz/config.yml` under `vehicles.fuel.burnTicksPerFuelPoint` and `vehicles.wreckDisplay.nameTagYOffset`.
+
+---
+
 # R2 vehicle discovery update
 
 This version adds automatic abandoned-car salvage sites in safe Metropolis city parcels. See `VEHICLES_R2_TEST_NOTES.txt` for installation, commands, limitations, and verification.
