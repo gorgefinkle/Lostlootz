@@ -26,6 +26,9 @@ jobs:
       - name: Build Paper 26.2 plugin
         run: mvn --batch-mode --no-transfer-progress -f LOSTLootz_3.0.6_R6/pom.xml clean package
 
+      - name: Build read-only Netty pipeline audit plugin
+        run: mvn --batch-mode --no-transfer-progress -f tools/NettyPipelineAudit/pom.xml clean package
+
       - name: Prepare Paper API classpath
         run: >
           mvn --batch-mode --no-transfer-progress
@@ -68,3 +71,11 @@ jobs:
           path: LOSTLootz_3.0.6_R6/target/LOSTLootz-Paper26.2.jar
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload read-only Netty pipeline diagnostic JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: NettyPipelineAudit-Paper26.2-Java25
+          path: tools/NettyPipelineAudit/target/NettyPipelineAudit.jar
+          if-no-files-found: error
+          retention-days: 14
