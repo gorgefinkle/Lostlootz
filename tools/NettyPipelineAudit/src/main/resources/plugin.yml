@@ -1,6 +1,6 @@
 name: NettyPipelineAudit
 main: net.lostlootz.diagnostics.netty.NettyPipelineAuditPlugin
-version: 1.0.0
+version: 1.0.1
 api-version: '1.21'
 authors: [LOSTLootz Diagnostics]
 description: Read-only snapshots of player Netty pipelines for diagnosing join-time handler installation.
