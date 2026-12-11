@@ -287,37 +287,63 @@ public final class VehicleModule implements Listener {
         if(model.contains("\n")||model.contains("\r")||model.contains(";") || model.length()>100){
             player.sendMessage("Vehicle model configuration is invalid.");return false;
         }
-        List<UUID> before=nearbyMtvVehicleIds(player);
-        String command="mtv give "+player.getName()+" "+model;
+
+        Plugin mtv=plugin.getServer().getPluginManager().getPlugin("MTVehicles");
+        final java.lang.reflect.Method plateFromItem;
+        try{
+            Class<?> utils=Class.forName(
+                "nl.mtvehicles.core.infrastructure.vehicle.VehicleUtils",false,mtv.getClass().getClassLoader());
+            plateFromItem=utils.getMethod("getLicensePlate",ItemStack.class);
+        }catch(ReflectiveOperationException | LinkageError ex){
+            plugin.getLogger().log(Level.WARNING,"Could not bind MTVehicles vehicle-item verification API.",ex);
+            player.sendMessage("MTVehicles vehicle-item verification is unavailable; your repair materials were preserved.");
+            return false;
+        }
+
+        Map<String,Integer> before=vehicleItemCounts(player,plateFromItem);
+        // MTVehicles 2.5.x expects its catalog key, not the display name:
+        // spaces become underscores and the key is upper-case.
+        String catalogKey=model.trim().replaceAll("\\s+","_").toUpperCase(Locale.ROOT);
+        String command="mtv give "+player.getName()+" "+catalogKey;
         try {
             if(!Bukkit.dispatchCommand(Bukkit.getConsoleSender(),command)){
-                player.sendMessage("MTVehicles rejected the vehicle request; your repair materials were preserved.");return false;
+                player.sendMessage("MTVehicles did not accept the vehicle command; your repair materials were preserved.");
+                return false;
             }
         }catch(Exception | LinkageError ex){
-            plugin.getLogger().log(Level.WARNING,"MTVehicles direct vehicle delivery failed.",ex);
-            player.sendMessage("MTVehicles could not deliver the vehicle; your repair materials were preserved.");return false;
+            plugin.getLogger().log(Level.WARNING,"MTVehicles vehicle-item delivery command failed: "+command,ex);
+            player.sendMessage("MTVehicles could not deliver the vehicle item; your repair materials were preserved.");
+            return false;
         }
-        if(!hasNewNearbyMtvVehicle(player,before)){
-            player.sendMessage("MTVehicles did not spawn a vehicle nearby. Your repair materials were preserved; check MTVehicles logs and model configuration.");
+
+        // /mtv give without --voucher:true puts the usable vehicle item in the
+        // player's inventory. It does not spawn an ArmorStand until that item is placed.
+        if(!hasNewVehicleItem(player,before,plateFromItem)){
+            player.sendMessage("MTVehicles did not add a vehicle item to your inventory. Your repair materials and the wreck were left untouched. Check the MTVehicles model key, mtvehicles.givecar permission, and MTVehicles log.");
             return false;
         }
         return true;
     }
 
-    private List<UUID> nearbyMtvVehicleIds(Player player){
-        List<UUID> ids=new ArrayList<>();
-        for(Entity entity:player.getWorld().getNearbyEntities(player.getLocation(),48,24,48)){
-            String name=entity.getCustomName();
-            if(name!=null && name.startsWith("MTVEHICLES_MAIN_"))ids.add(entity.getUniqueId());
+    private Map<String,Integer> vehicleItemCounts(Player player,java.lang.reflect.Method plateFromItem){
+        Map<String,Integer> counts=new java.util.HashMap<>();
+        for(ItemStack stack:player.getInventory().getStorageContents()){
+            if(stack==null||stack.getType().isAir())continue;
+            try{
+                Object result=plateFromItem.invoke(null,stack);
+                if(result instanceof String plate&&!plate.isBlank())
+                    counts.merge(plate,stack.getAmount(),Integer::sum);
+            }catch(ReflectiveOperationException | RuntimeException ex){
+                plugin.getLogger().log(Level.FINEST,"Unable to inspect a potential MTVehicles item.",ex);
+            }
         }
-        return ids;
+        return counts;
     }
 
-    private boolean hasNewNearbyMtvVehicle(Player player,List<UUID> before){
-        for(Entity entity:player.getWorld().getNearbyEntities(player.getLocation(),48,24,48)){
-            String name=entity.getCustomName();
-            if(name!=null && name.startsWith("MTVEHICLES_MAIN_") && !before.contains(entity.getUniqueId()))return true;
-        }
+    private boolean hasNewVehicleItem(Player player,Map<String,Integer> before,java.lang.reflect.Method plateFromItem){
+        Map<String,Integer> after=vehicleItemCounts(player,plateFromItem);
+        for(Map.Entry<String,Integer> entry:after.entrySet())
+            if(entry.getValue()>before.getOrDefault(entry.getKey(),0))return true;
         return false;
     }
 
