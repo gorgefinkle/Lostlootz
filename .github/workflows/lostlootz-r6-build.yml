@@ -1,4 +1,4 @@
-name: LOSTLootz R6.2 build and vehicle audits
+name: LOSTLootz R6.3 build and vehicle audits
 
 on:
   push:
@@ -44,15 +44,17 @@ jobs:
             -d target/verification-classes \
             verification/HelipadPatternAudit.java \
             verification/ParkingPatternAudit.java \
-            verification/VehicleStartupIsolationAudit.java
+            verification/VehicleStartupIsolationAudit.java \
+            verification/VehicleRepairFuelAudit.java
           java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.HelipadPatternAudit
           java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.ParkingPatternAudit
           java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.VehicleStartupIsolationAudit
+          java -cp "target/verification-classes:target/classes:$CP" net.chestloot.plugin.vehicles.VehicleRepairFuelAudit
 
       - name: Verify standalone MTVehicles pack sender is absent
         shell: bash
         run: |
-          if jar tf LOSTLootz_3.0.6_R6/target/LOSTLootz-Paper26.2.jar | grep -q 'net/chestloot/plugin/resourcepacks/MTVPackSender.class'; then
+          if jar tf LOSTLootz_3.0.6_R6/target/LOSTLootz-Paper26.2-R6.3.jar | grep -q 'net/chestloot/plugin/resourcepacks/MTVPackSender.class'; then
             echo "Standalone MTVehicles pack sender is still packaged"
             exit 1
           fi
@@ -64,7 +66,7 @@ jobs:
       - name: Upload test candidate JAR
         uses: actions/upload-artifact@v4
         with:
-          name: LOSTLootz-R6.2-Paper26.2
-          path: LOSTLootz_3.0.6_R6/target/LOSTLootz-Paper26.2.jar
+          name: LOSTLootz-R6.3-Paper26.2
+          path: LOSTLootz_3.0.6_R6/target/LOSTLootz-Paper26.2-R6.3.jar
           if-no-files-found: error
           retention-days: 30

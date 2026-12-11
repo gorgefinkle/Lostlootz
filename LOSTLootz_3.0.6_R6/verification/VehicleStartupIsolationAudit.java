@@ -31,7 +31,11 @@ public final class VehicleStartupIsolationAudit {
         check(!Modifier.isFinal(lifecycle.getModifiers()),
             "MTVehicles lifecycle bridge must remain independently optional");
 
+        Field fuelBridge = VehicleModule.class.getDeclaredField("fuelBridge");
+        check(!Modifier.isFinal(fuelBridge.getModifiers()),
+            "ordinary furnace-fuel bridge must remain independently optional");
+
         System.out.println("VehicleStartupIsolationAudit PASS: " + assertions
-            + " assertions (scanner class initialization, optional scanner, optional MTVehicles bridge)");
+            + " assertions (scanner class initialization, optional scanner, optional MTVehicles lifecycle, optional furnace-fuel bridge)");
     }
 }
