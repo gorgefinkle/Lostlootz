@@ -59,9 +59,18 @@ public final class VehicleRepairFuelAudit {
         check(carProfiles.size() >= 6, "cars have multiple distinct repair profiles");
         check(helicopterProfiles.size() >= 3, "helicopters have multiple distinct repair profiles");
 
-        check(module.contains("String command=\"mtv give \"+player.getName()+\" \"+model;"),
-                "repair issues a normal vehicle spawn command");
-        check(module.contains("hasNewNearbyMtvVehicle"), "repair checks that a new vehicle spawned before consuming parts");
+        int deliveryStart = module.indexOf("private boolean issueVehicle(");
+        int deliveryEnd = module.indexOf("private String findMtvVehicleUuid(", deliveryStart);
+        check(deliveryStart >= 0 && deliveryEnd > deliveryStart, "direct delivery method is present");
+        String delivery = module.substring(deliveryStart, deliveryEnd);
+        check(delivery.contains("createAndGetItemByUUID"), "MTVehicles creates the owned vehicle record through its API");
+        check(delivery.contains("spawnVehicle.invoke"), "MTVehicles public spawnVehicle API creates the world vehicle");
+        check(delivery.contains("getLicensePlate"), "the generated vehicle license plate is read from MTVehicles' in-memory item");
+        check(delivery.contains("deleteVehicle.invoke"), "failed partial world spawn rolls back the MTVehicles record");
+        check(delivery.contains("hasSpawnedMtvVehicle"), "repair verifies the exact MTVehicles world entity appeared");
+        check(!delivery.contains("dispatchCommand"), "repair does not run an MTVehicles inventory-give command");
+        check(!delivery.contains("addItem("), "repair never inserts the vehicle item into an inventory");
+        check(!delivery.contains("setItemInMainHand"), "repair never places the vehicle item in a player's hand");
         check(!module.contains("--voucher:true"), "vehicle voucher delivery mode is absent");
         check(!module.toLowerCase().contains("voucher"), "voucher terminology and paths are absent from the vehicle module");
         check(!module.contains("mtv givefuel"), "special MTV fuel command is absent");
